@@ -1,7 +1,7 @@
 {
   "status": "PASS",
   "originalIcons": 6,
-  "byteIdenticalSourceComparisons": 6,
+  "byteIdenticalSourceComparisons": 0,
   "mutatedAssetsRejected": 6,
   "machineHeaders": 6,
   "machineShutters": 6,

@@ -57,7 +57,7 @@ public final class LivePageTransport implements AutoCloseable {
             // Already on the owning world thread: do not queue InteractiveCustomUIPage.sendUpdate,
             // which can otherwise send an old page's update after a page replacement.
             Player player = store.getComponent(ref, Player.getComponentType());
-            if (player != null) player.getPageManager().updateCustomPage(new CustomPage(
+            if (player != null) player.getPageManager().updateLegacyCustomPage(new CustomPage(
                     page.getClass().getName(), false, false, page.getLifetime(),
                     cmd.getCommands(), events == null ? UIEventBuilder.EMPTY_EVENT_BINDING_ARRAY : events.getEvents()));
         };
@@ -66,7 +66,7 @@ public final class LivePageTransport implements AutoCloseable {
             // dispatch a native page event if a caller happens to poll it off that thread.
             if (!world.isInThread() || !current.getAsBoolean()) return;
             Player player = store.getComponent(ref, Player.getComponentType());
-            if (player != null) player.getPageManager().handleEvent(ref, store,
+            if (player != null) player.getPageManager().handleLegacyCustomPageEvent(ref, store,
                     new CustomPageEvent(CustomPageEventType.Data, raw));
         };
         return lease;

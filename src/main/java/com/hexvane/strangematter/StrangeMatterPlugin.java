@@ -12,6 +12,7 @@ import com.hexvane.strangematter.block.FixtureLightingRefresh;
 import com.hexvane.strangematter.worldgen.ScientistService;
 import com.hexvane.strangematter.progression.ProgressionService;
 import com.hexvane.strangematter.research.ResearchType;
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.server.core.asset.type.blocktick.config.RandomTickProcedure;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.system.tick.TickingSystem;
@@ -89,8 +90,9 @@ public final class StrangeMatterPlugin extends JavaPlugin {
             getEntityStoreRegistry().registerSystem(new MachineEvents.EnvironmentBreak(machines));
             getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.research.ResearchCraftGate(research));
             getEntityStoreRegistry().registerSystem(new LaboratoryTick());
-            getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.equipment.GadgetEnergyArmorUpdates());
-            getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.equipment.GadgetEnergyArmorUpdates.Remember());
+            var armorUpdates=new com.hexvane.strangematter.equipment.GadgetEnergyArmorUpdates();
+            getEntityStoreRegistry().registerSystem(armorUpdates);
+            getEntityStoreRegistry().registerSystem(armorUpdates.capture());
             getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.equipment.LevitationInputSystem());
             getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.equipment.LevitationInputSystem.RemoveSystem());
             getEntityStoreRegistry().registerSystem(anomalies.gravityInputSystem());
@@ -155,7 +157,7 @@ public final class StrangeMatterPlugin extends JavaPlugin {
             var world=store.getExternalData().getWorld();
             if(diagnostics!=null)diagnostics.observe(world.getName(),world,world::isAlive);
             if(!pending.add(world.getName()))return;
-            world.execute(()->{try{if(instance!=null){
+            world.execute(()->{try{if(instance!=null&&WorldAccess.isUsable(world)){
                 // A broken field must not starve capsule inventory receipts or mounted movement.
                 tickSubsystem(world,"anomalies",com.hexvane.strangematter.telemetry.BeaconTelemetry.Subsystem.ANOMALIES,()->anomalies.tick(world,dt));
                 tickSubsystem(world,"item tubes",com.hexvane.strangematter.telemetry.BeaconTelemetry.Subsystem.ITEM_TUBES,()->tubes.tick(world,dt));
@@ -186,7 +188,12 @@ public final class StrangeMatterPlugin extends JavaPlugin {
     private void cleanupWorld(World world){
         if(diagnostics!=null)diagnostics.forget(world.getName());
         if(equipment==null||anomalies==null)return;
-        Runnable cleanup=()->{equipment.cleanup(world);anomalies.stopWorld(world);if(tubes!=null)tubes.stopWorld(world);if(machines!=null)machines.cleanupPresentation(world);if(generation!=null)generation.cleanup(world);};
+        Runnable cleanup=()->{
+            // Exceptional removal is dispatched on the world thread AFTER both stores close.
+            // Recheck here as queued cleanup can also run while shutdown drains world tasks.
+            if(!WorldAccess.isUsable(world))return;
+            equipment.cleanup(world);anomalies.stopWorld(world);if(tubes!=null)tubes.stopWorld(world);if(machines!=null)machines.cleanupPresentation(world);if(generation!=null)generation.cleanup(world);
+        };
         if(world.isInThread()){cleanup.run();return;}
         if(!world.isAlive())return;
         try{CompletableFuture.runAsync(cleanup,world).get(5,TimeUnit.SECONDS);}

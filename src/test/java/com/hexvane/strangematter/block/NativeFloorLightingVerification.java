@@ -8,7 +8,7 @@ import com.hypixel.hytale.protocol.BlockNeighbor;
 import com.hypixel.hytale.protocol.Opacity;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkLightDataBuilder;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
@@ -26,6 +26,7 @@ public final class NativeFloorLightingVerification {
         world.debugAssertInTickingThread();
         var chunk=WorldAccess.inMemory(world,ChunkUtil.indexChunk(0,0));
         require(chunk!=null,"Native light fixture needs only the already loaded origin chunk");
+        var heights=world.getChunkStore().getChunkComponent(ChunkUtil.indexChunk(0,0),HeightmapColumn.getComponentType());
         int loadedBefore=world.getChunkStore().getLoadedChunksCount();
         var lamp=asset("SM_Lab_Lamp");var on=lamp.getBlockForState("On");var off=lamp.getBlockForState("Off");
         require(on!=null&&off!=null,"Native ceiling lamp switch states load");
@@ -38,11 +39,11 @@ public final class NativeFloorLightingVerification {
         // Run the installed solver, not a reimplementation. It reads actual
         // loaded BlockType RGB and opacity, including encoded On/Off state IDs.
         var solver=new DarkRoomSolver();
-        var flood=FloodLightCalculation.class.getDeclaredMethod("floodChunkSection",WorldChunk.class,BlockSection.class,FluidSection.class,int.class);
+        var flood=FloodLightCalculation.class.getDeclaredMethod("floodChunkSection",HeightmapColumn.class,BlockSection.class,FluidSection.class,int.class);
         flood.setAccessible(true);
         for(var type:List.of(lamp,on)) {
             var section=saved(ceiling(type));
-            var light=(ChunkLightDataBuilder)flood.invoke(solver,chunk,section,new FluidSection(),0);
+            var light=(ChunkLightDataBuilder)flood.invoke(solver,heights,section,new FluidSection(),0);
             int under=ChunkUtil.indexBlock(X,Y-1,Z),workbench=ChunkUtil.indexBlock(X,Y-3,Z),aboveRoof=ChunkUtil.indexBlock(X,Y+2,Z);
             require(light.getGreenBlockLight(under)==type.getLight().green-1&&light.getBlueBlockLight(under)==type.getLight().blue-1,
                     "Actual native RGB escapes downward from the ceiling diffuser: "+type.getId());
@@ -52,7 +53,7 @@ public final class NativeFloorLightingVerification {
         }
         var savedOff=saved(ceiling(off));
         require(savedOff.get(X,Y,Z)==BlockType.getAssetMap().getIndex(off.getId()),"Native block save roundtrip preserves the Off state");
-        var dark=(ChunkLightDataBuilder)flood.invoke(solver,chunk,savedOff,new FluidSection(),0);
+        var dark=(ChunkLightDataBuilder)flood.invoke(solver,heights,savedOff,new FluidSection(),0);
         for(int y=Y;y>=Y-3;y--) {
             int cell=ChunkUtil.indexBlock(X,y,Z);
             require(dark.getRedBlockLight(cell)==0&&dark.getGreenBlockLight(cell)==0&&dark.getBlueBlockLight(cell)==0,"Saved Off panel remains dark in the native solver");
@@ -91,7 +92,7 @@ public final class NativeFloorLightingVerification {
     }
     private static final class DarkRoomSolver extends FloodLightCalculation {
         private DarkRoomSolver(){super(null);}
-        @Override protected byte getSkyValue(WorldChunk chunk,int chunkY,int x,int y,int z,int sectionY,int height){return 0;}
+        @Override protected byte getSkyValue(int chunkY,int x,int y,int z,int sectionY,int height){return 0;}
     }
     private static BlockType asset(String id){var type=BlockType.getAssetMap().getAsset(id);require(type!=null,"Native asset is loaded: "+id);return type;}
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}

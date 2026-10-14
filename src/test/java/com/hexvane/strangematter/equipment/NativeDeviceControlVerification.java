@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.StrangeMatterConfig;
 import com.hexvane.strangematter.anomaly.*;
 import com.hexvane.strangematter.machine.*;
@@ -31,7 +32,7 @@ public final class NativeDeviceControlVerification {
             var projector=new Vector3i(5,220,5);var nullifier=new Vector3i(12,220,5);var second=new Vector3i(15,220,5);var conduit=new Vector3i(8,220,9);
             var ids=new ArrayList<UUID>();Ref<EntityStore> item=null;
             try(var player=NativePlayerFixture.create(world,"NativeDirectDeviceControls",new Vector3d(9.5,220,6.5))){
-                world.setBlock(projector.x,projector.y,projector.z,"SM_Stasis_Projector");
+                WorldAccess.set(world,projector.x,projector.y,projector.z,"SM_Stasis_Projector");
                 var stasis=machines.register(world,projector,"SM_Stasis_Projector");
                 var payload=new ItemStack("SM_Resonite_Ingot",7).withMetadata("StasisProof",Codec.STRING,"keep specimen");
                 item=store.addEntity(ItemComponent.generateItemDrop(store,payload,new Vector3d(5.5,220.75,5.5),new Rotation3f(),0,0,0),AddReason.SPAWN);
@@ -47,7 +48,7 @@ public final class NativeDeviceControlVerification {
                 require(stasis.enabled&&transform.getPosition().distance(new Vector3d(5.5,220.75+Math.sin(2)*.1,5.5))<.001,"Next direct use enables stasis and reacquires the nearby specimen");
                 require(store.getComponent(item,ItemComponent.getComponentType()).getItemStack().equals(payload),"Stasis on/off preserves the exact item, quantity and metadata");
 
-                world.setBlock(nullifier.x,nullifier.y,nullifier.z,"SM_Anomaly_Nullifier");
+                WorldAccess.set(world,nullifier.x,nullifier.y,nullifier.z,"SM_Anomaly_Nullifier");
                 var suppressor=machines.register(world,nullifier,"SM_Anomaly_Nullifier");
                 var center=suppressor.center();
                 for(var type:AnomalyType.values()){
@@ -58,7 +59,7 @@ public final class NativeDeviceControlVerification {
                 machines.tick(world,.05);require(!suppressor.active,"Enabled nullifier is quiet when no anomaly is nearby");
                 var anomaly=anomalies.spawn(AnomalyType.THOUGHTWELL,world,new Vector3d(center).add(2,0,0),true);ids.add(anomaly.id);
                 machines.tick(world,.05);
-                require(suppressor.active&&MachineWorkEffects.WORKING.equals(world.getBlockType(nullifier.x,nullifier.y,nullifier.z).getCurrentInteractionState()),"Nearby anomaly starts the real native working model and hum");
+                require(suppressor.active&&MachineWorkEffects.WORKING.equals(WorldAccess.blockType(world,nullifier.x,nullifier.y,nullifier.z).getCurrentInteractionState()),"Nearby anomaly starts the real native working model and hum");
                 require(machines.valid(world,suppressor)&&machines.suppressed(world,anomaly.position(),anomaly.type),"Working variant retains suppression and machine identity");
                 machines.open(player.owner(),store,nullifier);
                 require(!suppressor.enabled&&!machines.suppressed(world,anomaly.position(),anomaly.type)&&!suppressor.active,"Direct use immediately disables suppression and working presentation");
@@ -67,18 +68,18 @@ public final class NativeDeviceControlVerification {
                 require(!reloaded.get(world,nullifier).enabled&&!reloaded.suppressed(world,anomaly.position(),anomaly.type),"Disabled nullifier survives actual machine save and reload");
                 machines.open(player.owner(),store,nullifier);
                 require(suppressor.enabled&&machines.suppressed(world,anomaly.position(),anomaly.type),"Next use re-enables suppression without fuel or a cable");
-                world.setBlock(second.x,second.y,second.z,"SM_Anomaly_Nullifier");
+                WorldAccess.set(world,second.x,second.y,second.z,"SM_Anomaly_Nullifier");
                 var other=machines.register(world,second,"SM_Anomaly_Nullifier");
                 machines.toggle(suppressor);require(machines.suppressed(world,anomaly.position(),anomaly.type),"An overlapping enabled nullifier keeps the field suppressed");
                 machines.toggle(other);require(!machines.suppressed(world,anomaly.position(),anomaly.type),"Last nullifier disabled releases the field");
-                machines.toggle(other);world.setBlock(second.x,second.y,second.z,"Rock_Stone");
+                machines.toggle(other);WorldAccess.set(world,second.x,second.y,second.z,"Rock_Stone");
                 require(!machines.suppressed(world,anomaly.position(),anomaly.type),"Replacing a nullifier block defeats a stale saved registration immediately");
                 var remote=new Vector3i(1_000_000,220,1_000_000);machines.register(world,remote,"SM_Anomaly_Nullifier");
                 require(!machines.suppressed(world,new Vector3d(remote).add(.5,.5,.5),AnomalyType.GRAVITY),"Registry entries in unloaded chunks never generate terrain or suppress fields");
                 machines.removed(world,remote);
                 store.getComponent(player.ref(),TransformComponent.getComponentType()).setPosition(new Vector3d(28.5,220,25.5));
                 machines.open(player.owner(),store,nullifier);require(!suppressor.enabled,"A distant player cannot toggle a device");
-                world.setBlock(conduit.x,conduit.y,conduit.z,"SM_Resonant_Conduit");
+                WorldAccess.set(world,conduit.x,conduit.y,conduit.z,"SM_Resonant_Conduit");
                 var wire=machines.register(world,conduit,"SM_Resonant_Conduit");wire.enabled=false;machines.save();
                 var legacy=new MachineService(directory,machines.config,research,anomalies);
                 require(legacy.get(world,conduit).enabled,"Previously disabled saved conduits are restored as passive conductors");
@@ -101,7 +102,7 @@ public final class NativeDeviceControlVerification {
             }finally{
                 if(item!=null&&item.isValid())store.removeEntity(item,RemoveReason.REMOVE);
                 for(UUID id:ids)anomalies.remove(id);
-                for(var position:List.of(projector,nullifier,second,conduit)){world.setBlock(position.x,position.y,position.z,"Empty");machines.removed(world,position);}
+                for(var position:List.of(projector,nullifier,second,conduit)){WorldAccess.set(world,position.x,position.y,position.z,"Empty");machines.removed(world,position);}
                 fields.cleanup(world);anomalies.stopWorld(world);
             }
         }

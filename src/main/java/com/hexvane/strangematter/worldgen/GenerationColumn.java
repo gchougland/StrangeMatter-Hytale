@@ -5,8 +5,12 @@ import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.Opacity;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
+import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.LegacyHeightmap;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.*;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import java.util.ArrayList;
@@ -15,25 +19,34 @@ import java.util.List;
 /** Fresh section holders, captured before publication through the current section preload event. */
 public final class GenerationColumn {
     public final WorldChunk chunk;
+    public final World world;
     private final BlockChunk column;
+    private final HeightmapColumn heights;
     private final List<Holder<ChunkStore>> holders=new ArrayList<>();
     private final boolean live;
     private int received;
-    GenerationColumn(WorldChunk chunk,BlockChunk column){this(chunk,column,false);}
-    private GenerationColumn(WorldChunk chunk,BlockChunk column,boolean live){
-        this.chunk=chunk;this.column=column;this.live=live;
-        for(int i=0;i<ChunkUtil.HEIGHT_SECTIONS;i++)holders.add(null);
+    /** Native height tracking scans a section after its own event, so the completing section is still unseen. */
+    private int unscanned=-1;
+    GenerationColumn(World world,WorldChunk chunk,BlockChunk column,HeightmapColumn heights){this(world,chunk,column,heights,false);}
+    private GenerationColumn(World world,WorldChunk chunk,BlockChunk column,HeightmapColumn heights,boolean live){
+        this.world=world;this.chunk=chunk;this.column=column;this.heights=heights;this.live=live;
+        for(int i=0;i<WorldAccess.COLUMN_SECTIONS;i++)holders.add(null);
     }
     /** Explicitly used by native fixtures on a world thread; ordinary generation never uses a live store. */
-    public static GenerationColumn loaded(WorldChunk chunk){return new GenerationColumn(chunk,WorldAccess.column(chunk),true);}
+    public static GenerationColumn loaded(WorldChunk chunk){
+        var ref=chunk.getReference();if(ref==null||!ref.isValid())throw new IllegalStateException("Column is not published");
+        return new GenerationColumn(WorldAccess.world(chunk),chunk,WorldAccess.column(chunk),ref.getStore().getComponent(ref,HeightmapColumn.getComponentType()),true);
+    }
     synchronized boolean add(Holder<ChunkStore> holder){
         var section=holder.getComponent(ChunkSection.getComponentType());int y=section.getY();
         if(y<0||y>=holders.size())return false;
         if(holders.get(y)==null)received++;holders.set(y,holder);
-        return received==holders.size();
+        if(received!=holders.size())return false;
+        unscanned=y;return true;
     }
+    private boolean outside(int y){return y<0||y>=holders.size()*ChunkUtil.SIZE;}
     private BlockSection section(int y){
-        if(y<0||y>=ChunkUtil.HEIGHT)return null;
+        if(outside(y))return null;
         if(live)return WorldAccess.section(chunk,y);
         var holder=holders.get(ChunkUtil.indexSection(y));
         return holder==null?null:holder.ensureAndGetComponent(BlockSection.getComponentType());
@@ -41,17 +54,37 @@ public final class GenerationColumn {
     public int block(int x,int y,int z){var section=section(y);return section==null?0:section.get(x,y,z);}
     public BlockType type(int x,int y,int z){return BlockType.getAssetMap().getAsset(block(x,y,z));}
     public int fluid(int x,int y,int z){
-        if(y<0||y>=ChunkUtil.HEIGHT)return 0;
+        if(outside(y))return 0;
         if(live)return WorldAccess.fluid(chunk,x,y,z);
         var holder=holders.get(ChunkUtil.indexSection(y));if(holder==null)return 0;
         var fluid=holder.getComponent(FluidSection.getComponentType());return fluid==null?0:fluid.getFluidId(x,y,z);
     }
-    public int height(int x,int z){return column.getHeight(x,z);}
-    public int environment(int x,int y,int z){return column.getEnvironment(x,y,z);}
-    public void updateHeight(int x,int z){
-        int y=ChunkUtil.HEIGHT-1;
-        while(y>0){var type=type(x,y,z);if(type!=null&&block(x,y,z)!=BlockType.EMPTY_ID&&type.getOpacity()!=Opacity.Transparent)break;y--;}
-        column.setHeight(x,z,(short)y);column.markNeedsSaving();
+    /** Highest nontransparent block, or one below the world floor in an empty column. */
+    public int height(int x,int z){
+        int y=heights.getHeight(x,z);if(y==HeightmapColumn.NO_HEIGHT)y=ChunkUtil.MIN_Y-1;
+        if(unscanned<0)return y;
+        int floor=unscanned*ChunkUtil.SIZE;var section=section(floor);
+        if(section==null||section.isSolidAir())return y;
+        for(int top=floor+ChunkUtil.SIZE-1;top>=floor&&top>y;top--)
+            if(HeightmapColumn.GetOpacity.FROM_SECTION.get(section,x,top,z)!=Opacity.Transparent)return top;
+        return y;
+    }
+    public int environment(int x,int y,int z){
+        if(live)return WorldAccess.environment(chunk,x,y,z);
+        if(outside(y))return Environment.UNKNOWN_ID;
+        var holder=holders.get(ChunkUtil.indexSection(y));
+        var environment=holder==null?null:holder.getComponent(EnvironmentSection.getComponentType());
+        return environment==null?Environment.UNKNOWN_ID:environment.get(x,y,z);
+    }
+    /** Rebuild this column's tops from its sections after bulk edits, as the native height repair does. */
+    public void updateHeights(){
+        if(heights.getHeightmap() instanceof LegacyHeightmap legacy){
+            // A section scan can only raise a stored top, so scan into a fresh map and import the result.
+            var rebuilt=new LegacyHeightmap();
+            for(int i=0;i<holders.size();i++){var section=section(i*ChunkUtil.SIZE);if(section!=null)rebuilt.onSectionGenerated(i,section,HeightmapColumn.GetOpacity.FROM_SECTION);}
+            legacy.importFrom(rebuilt);
+        }else for(int i=0;i<holders.size();i++){var section=section(i*ChunkUtil.SIZE);if(section!=null)heights.onSectionGenerated(i,section);}
+        chunk.markNeedsSaving();column.markNeedsSaving();
     }
     public void set(int x,int y,int z,String id){set(x,y,z,id,0,0);}
     public void set(int x,int y,int z,String id,int rotation,int filler){

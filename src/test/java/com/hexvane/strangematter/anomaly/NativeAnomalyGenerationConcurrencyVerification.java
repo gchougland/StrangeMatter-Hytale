@@ -13,8 +13,9 @@ public final class NativeAnomalyGenerationConcurrencyVerification {
         var service=new AnomalyService(Files.createTempDirectory("sm-generation-concurrency-"));service.rarity=1;
         for(int dx=0;dx<32;dx++)for(int dz=0;dz<32;dz++){
             int x=terrain.chunk.getX()*32+dx,z=terrain.chunk.getZ()*32+dz;
-            terrain.set(x,70,z,"Soil_Sand");terrain.set(x,69,z,"Rock_Sandstone");terrain.set(x,68,z,"Rock_Sandstone");column.setHeight(x,z,(short)70);
+            terrain.set(x,70,z,"Soil_Sand");terrain.set(x,69,z,"Rock_Sandstone");terrain.set(x,68,z,"Rock_Sandstone");
         }
+        terrain.updateHeights();
         var painting=new CountDownLatch(1);var release=new CountDownLatch(1);var calls=new AtomicInteger();
         try(var executor=Executors.newFixedThreadPool(2)){
             var first=executor.submit(()->service.generate(terrain,(field,random)->{

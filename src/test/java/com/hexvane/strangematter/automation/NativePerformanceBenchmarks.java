@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.automation;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.google.gson.GsonBuilder;
 import com.hexvane.strangematter.diagnostics.Benchmark;
 import com.hexvane.strangematter.machine.*;
@@ -43,14 +44,14 @@ public final class NativePerformanceBenchmarks {
                 for(int i=0;i<count;i++){
                     var p=new Vector3i(2+(i%16)*4,180,2+(i/16)*4);
                     String id=i%4==0?"SM_Resonant_Burner":i%4==1?"SM_Resonance_Condenser":"SM_Resonant_Conduit";
-                    world.setBlock(p.x,p.y-1,p.z,"Rock_Stone");world.setBlock(p.x,p.y,p.z,id);
+                    WorldAccess.set(world,p.x,p.y-1,p.z,"Rock_Stone");WorldAccess.set(world,p.x,p.y,p.z,id);
                     var machine=machines.register(world,p,id);machine.fuelTicks=1_000_000;placed.add(machine);
                 }
                 results.add(Benchmark.measure("machine_tick_"+count,"One 50 ms simulation step: loaded native machines, factory inventory registration, presentation sync and periodic state saves; quarter burning, quarter idle condensers, half conduits",1,()->{
                     machines.tick(world,.05);return placed.getFirst().energy;}));
             } finally {
                 machines.cleanupPresentation(world);
-                for(var machine:placed){world.setBlock(machine.x,machine.y,machine.z,"Empty");machines.removed(world,machine.block());}
+                for(var machine:placed){WorldAccess.set(world,machine.x,machine.y,machine.z,"Empty");machines.removed(world,machine.block());}
             }
         }
         idleTubes(world,directory,results);
@@ -62,8 +63,8 @@ public final class NativePerformanceBenchmarks {
     }
     private static void transferPlans(World world,List<Benchmark.Result> results){
         var endpoints=new TubeEndpoints(null);var source=new Position(2,240,2);var chest=new Position(12,240,2);var furnace=new Position(22,240,2);
-        for(var p:List.of(source,chest,furnace))world.setBlock(p.x(),p.y()-1,p.z(),"Rock_Stone");
-        world.setBlock(source.x(),source.y(),source.z(),"SM_Resonite_Chest");world.setBlock(chest.x(),chest.y(),chest.z(),"SM_Resonite_Chest");world.setBlock(furnace.x(),furnace.y(),furnace.z(),"Bench_Furnace");
+        for(var p:List.of(source,chest,furnace))WorldAccess.set(world,p.x(),p.y()-1,p.z(),"Rock_Stone");
+        WorldAccess.set(world,source.x(),source.y(),source.z(),"SM_Resonite_Chest");WorldAccess.set(world,chest.x(),chest.y(),chest.z(),"SM_Resonite_Chest");WorldAccess.set(world,furnace.x(),furnace.y(),furnace.z(),"Bench_Furnace");
         var from=Objects.requireNonNull(endpoints.resolve(world,source,"storage",true));
         from.port().inventory().setItemStackForSlot((short)0,new ItemStack("Ingredient_Charcoal",25),false);
         for(var target:List.of(Objects.requireNonNull(endpoints.resolve(world,chest,"storage",true)),Objects.requireNonNull(endpoints.resolve(world,furnace,"fuel",true)))){
@@ -71,16 +72,16 @@ public final class NativePerformanceBenchmarks {
             results.add(Benchmark.measure("tube_plan_"+target.port().section(),"One metadata preserving transfer plan into an occupied native container; excludes mutation and disk checkpoint",4,()->{
                 var plan=TubeTransferLedger.plan(from,target,(short)0,5);if(plan==null)throw new AssertionError("Benchmark transfer did not fit");return plan.afterDestination().size();}));
         }
-        for(var p:List.of(source,chest,furnace))world.setBlock(p.x(),p.y(),p.z(),"Empty");
+        for(var p:List.of(source,chest,furnace))WorldAccess.set(world,p.x(),p.y(),p.z(),"Empty");
     }
     private static void idleTubes(World world,Path directory,List<Benchmark.Result> results) throws Exception {
         try(var tubes=new TubeService(directory.resolve("benchmark-tubes"),null)){
             UUID owner=UUID.fromString("d0d2e83c-e88c-4aaa-8db3-ab62ce9d8b7c");
-            for(int x=2;x<18;x++)for(int z=2;z<10;z++){world.setBlock(x,220,z,TubeService.ID);tubes.placed(world,new Vector3i(x,220,z),owner);}
+            for(int x=2;x<18;x++)for(int z=2;z<10;z++){WorldAccess.set(world,x,220,z,TubeService.ID);tubes.placed(world,new Vector3i(x,220,z),owner);}
             results.add(Benchmark.measure("tube_tick_128_idle","One 50 ms simulation step over 128 connected native tubes with no transfers or viewers; includes periodic discovery and connection refresh",1,()->{
                 tubes.tick(world,.05);return tubes.activeFlights(world);}));
             tubes.stopWorld(world);
-            for(int x=2;x<18;x++)for(int z=2;z<10;z++)world.setBlock(x,220,z,"Empty");
+            for(int x=2;x<18;x++)for(int z=2;z<10;z++)WorldAccess.set(world,x,220,z,"Empty");
         }
     }
     private NativePerformanceBenchmarks() {}

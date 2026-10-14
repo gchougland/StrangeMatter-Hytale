@@ -29,7 +29,7 @@ public final class MachineWorkEffects {
         if(WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(machine.x,machine.z))==null)return false;
         var section=world.getChunkStore().getChunkSectionReferenceAtBlock(machine.x,machine.y,machine.z);
         if(section==null||!section.isValid())return false;
-        var type=world.getBlockType(machine.x,machine.y,machine.z);
+        var type=WorldAccess.blockType(world,machine.x,machine.y,machine.z);
         if(!machine.id.equals(MachineService.baseId(type)))return false;
         String tier=(machine.id.equals("SM_Flux_Furnace")||machine.id.equals("SM_Pattern_Assembler"))&&machine.factoryTier>1?"Tier"+machine.factoryTier:"";
         String state=active?tier+WORKING:tier.isEmpty()?StateData.NULL_STATE_ID:tier;
@@ -38,6 +38,6 @@ public final class MachineWorkEffects {
         // The native furnace path preserves rotation, replaces tall fillers and marks section
         // replication dirty. Clients stop the previous block's ambient loop when its state changes.
         BlockOperations.setBlockInteractionState(world.getChunkStore(),section,machine.x,machine.y,machine.z,type,state,false);
-        return desired.getId().equals(world.getBlockType(machine.x,machine.y,machine.z).getId());
+        return desired.getId().equals(WorldAccess.blockType(world,machine.x,machine.y,machine.z).getId());
     }
 }

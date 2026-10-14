@@ -18,8 +18,8 @@
     "SM_Shade_Shard",
     "SM_Spatial_Shard"
   ],
-  "sourceSemantics": "Minecraft checkout",
-  "nativeAssets": "C:\\Users\\gchou\\Documents\\HytaleModding\\HytaleSourceCode\\hytale-shared-source\\HytaleAssets",
+  "sourceSemantics": "Verified source snapshot",
+  "nativeAssets": "C:\\Users\\gchou\\OneDrive\\Documents\\Hytale-Modding\\HytaleSourceCode\\hytale-shared-source\\HytaleAssets",
   "errors": [],
   "checks": [
     "All recipe ItemId references",

@@ -132,7 +132,7 @@ public final class NativeNaturalGateVerification {
             }
             new ChunkUnloadingSystem().tick(.5f,0,world.getChunkStore().getStore());
             for(long index:WarpLandingLoads.area(target.position())){
-                var chunk=WorldAccess.inMemory(world,index);if(chunk!=null&&!chunk.is(ChunkFlag.TICKING))parked++;
+                var chunk=WorldAccess.inMemory(world,index);if(chunk!=null&&!WorldAccess.ticking(chunk))parked++;
             }
             require(parked>0&&!new WarpLandingLoads().ready(world,target.position()),"The real native unload system parks the distant landing area before its next trip");
             walkInto(player,source);

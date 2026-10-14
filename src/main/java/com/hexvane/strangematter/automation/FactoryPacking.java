@@ -49,7 +49,7 @@ final class FactoryPacking {
         if(component==null||!factory.access(component,owner.getUuid())||factory.blocked(world,state))return "Machine access or item transfer is busy.";
         if(component.busy())return "Finish the active job first.";
         if(world.isSavingLocked()||!world.getWorldConfig().canSaveChunks())return "Enable world saving before packing this machine.";
-        var event=new BreakBlockEvent(null,state.block(),world.getBlockType(state.x,state.y,state.z));
+        var event=new BreakBlockEvent(null,state.block(),WorldAccess.blockType(world,state.x,state.y,state.z));
         validating.set(state);try{world.getEntityStore().getStore().invoke(owner.getReference(),event);}finally{validating.remove();}
         if(event.isCancelled())return "This machine cannot be picked up here.";
         factory.changed(world,state);component.data.energy=state.energy;
@@ -83,7 +83,7 @@ final class FactoryPacking {
     private void remove(World world,FactoryParcelLedger.Receipt r){
         var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(r.x,r.z));if(chunk==null)return;
         var state=factory.machines.get(world,r.position());var c=FactoryPickup.component(world,r.position());
-        boolean original=c!=null&&r.sourceIdentity.equals(c.data.identity)&&r.itemId.equals(MachineService.baseId(world.getBlockType(r.x,r.y,r.z)));
+        boolean original=c!=null&&r.sourceIdentity.equals(c.data.identity)&&r.itemId.equals(MachineService.baseId(WorldAccess.blockType(world,r.x,r.y,r.z)));
         if(r.phase==FactoryParcelLedger.Phase.PACKING){
             if(original&&!ack(r,"baseline",()->TubeCheckpoints.saveAt(world,r.position())))return;
             ledger.phase(r,FactoryParcelLedger.Phase.REMOVING);
@@ -100,7 +100,7 @@ final class FactoryPacking {
     private void finishPlacement(World world,FactoryParcelLedger.Receipt r){
         if(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(r.x,r.z))==null)return;
         var c=FactoryPickup.component(world,r.position());
-        if(c==null||!r.targetIdentity.equals(c.data.identity)||!r.itemId.equals(MachineService.baseId(world.getBlockType(r.x,r.y,r.z)))){
+        if(c==null||!r.targetIdentity.equals(c.data.identity)||!r.itemId.equals(MachineService.baseId(WorldAccess.blockType(world,r.x,r.y,r.z)))){
             // Placement geometry was not saved before shutdown, or another block took its place.
             // Retain the one payload and return its parcel rather than overwriting that cell.
             ledger.phase(r,FactoryParcelLedger.Phase.RETURNING);waiting.remove(r.token);return;

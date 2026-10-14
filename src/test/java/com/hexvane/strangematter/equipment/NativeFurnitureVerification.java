@@ -58,8 +58,8 @@ public final class NativeFurnitureVerification {
                     require(type.getSeats() != null && type.getSeats().size() > 0, "Seating exposes native mount points: " + id);
                     require("Block_Seat".equals(type.getInteractions().get(InteractionType.Use)), "Seating uses the native sitting action: " + id);
                 }
-                world.setBlock(x, y, z, id);
-                require(world.getBlockType(x, y, z).getId().equals(id), "Furniture can be placed: " + id);
+                WorldAccess.set(world,x, y, z, id);
+                require(WorldAccess.blockType(world,x, y, z).getId().equals(id), "Furniture can be placed: " + id);
                 try {
                     if (STORAGE.contains(piece)) {
                         require(type.getCustomModelAnimation() != null && type.getCustomModelAnimation().endsWith("_closed.blockyanim"),
@@ -88,7 +88,7 @@ public final class NativeFurnitureVerification {
                         var sectionRef = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
                         var section = world.getChunkStore().getStore().getComponent(sectionRef, BlockSection.getComponentType());
                         for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) {
-                            require(world.getBlockType(x + dx, y, z + dz).getId().equals(id), "Table occupies all four native placement cells");
+                            require(WorldAccess.blockType(world,x + dx, y, z + dz).getId().equals(id), "Table occupies all four native placement cells");
                             int filler = section.getFiller(x + dx, y, z + dz);
                             require(FillerBlockUtil.unpackX(filler) == dx && FillerBlockUtil.unpackZ(filler) == dz,
                                     "Table filler points to the correct square footprint anchor");
@@ -100,7 +100,7 @@ public final class NativeFurnitureVerification {
                         require(blockRef != null && blockRef.getStore().getComponent(blockRef,RespawnBlock.getComponentType()) != null, "Placed bed creates native respawn state");
                     }
                 } finally {
-                    world.setBlock(x, y, z, "Empty");
+                    WorldAccess.set(world,x, y, z, "Empty");
                 }
             }
             verifyJoinedChest(world, x, y, z);
@@ -128,7 +128,7 @@ public final class NativeFurnitureVerification {
             // World setBlock does not run the player placement connection pass.
             // Fill both real containers, then invoke that exact native pass.
             for (int dx = -1; dx <= 0; dx++) {
-                world.setBlock(x + dx, y, z, "SM_Resonite_Chest");
+                WorldAccess.set(world,x + dx, y, z, "SM_Resonite_Chest");
                 var chest = liveContainer(world, x + dx, y, z);
                 require(chest != null && chest.getCapacity() == 18, "Both small chests have real eighteen slot inventories");
                 for (short slot = 0; slot < 18; slot++) {
@@ -139,7 +139,7 @@ public final class NativeFurnitureVerification {
             ConnectedBlocksUtil.setConnectedBlockAndNotifyNeighbors(world.getChunkStore(),
                     BlockType.getAssetMap().getIndex("SM_Resonite_Chest"), RotationTuple.NONE,
                     new Vector3i(0, 1, 0), new Vector3i(x, y, z), sectionRef, section);
-            var largeType = world.getBlockType(x, y, z);
+            var largeType = WorldAccess.blockType(world,x, y, z);
             require(largeType.getId().equals("SM_Resonite_Chest_Large"), "Native player placement template joins two small chests");
             require(FillerBlockUtil.unpackX(section.getFiller(x - 1, y, z)) == -1,
                     "Joined chest has the native negative X filler anchor");
@@ -156,13 +156,13 @@ public final class NativeFurnitureVerification {
             var drops = BlockHarvestUtils.getDrops(largeType, 1, breaking.getItemId(), breaking.getDropListId());
             require(drops.size() == 1 && drops.getFirst().getItemId().equals("SM_Resonite_Chest") && drops.getFirst().getQuantity() == 2,
                     "Native joined chest drop list returns exactly two regular chests");
-            world.setBlock(x, y, z, "Empty");
-            require(world.getBlock(x - 1, y, z) == BlockType.EMPTY_ID, "Dismantling removes the other half's filler cell");
+            WorldAccess.set(world,x, y, z, "Empty");
+            require(WorldAccess.block(world,x - 1, y, z) == BlockType.EMPTY_ID, "Dismantling removes the other half's filler cell");
         } finally {
             for (int dx = -1; dx <= 0; dx++) {
                 var remaining = liveContainer(world, x + dx, y, z);
                 if (remaining != null) remaining.getItemContainer().dropAllItemStacks();
-                world.setBlock(x + dx, y, z, "Empty");
+                WorldAccess.set(world,x + dx, y, z, "Empty");
             }
         }
     }

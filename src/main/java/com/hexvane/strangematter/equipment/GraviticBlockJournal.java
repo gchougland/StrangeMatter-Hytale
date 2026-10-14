@@ -67,7 +67,7 @@ final class GraviticBlockJournal {
             if(saved.journal()!=null)journal=saved.journal();
             for(var original:saved.receipts()){
                 var r=original!=null&&original.footprint()==null?new Receipt(original.id(),original.owner(),original.world(),original.block(),original.rotation(),original.source(),original.destination(),original.phase(),original.chest(),List.of(new Cell(0,0,0))):original;
-                if(r==null||r.id()==null||r.owner()==null||r.world()==null||r.world().isBlank()||r.block()==null||r.block().isBlank()||r.source()==null||r.source().y()<0||r.source().y()>=ChunkUtil.HEIGHT||r.phase()==null||r.rotation()<0||r.rotation()>=RotationTuple.VALUES.length
+                if(r==null||r.id()==null||r.owner()==null||r.world()==null||r.world().isBlank()||r.block()==null||r.block().isBlank()||r.source()==null||r.source().y()<0||r.source().y()>=WorldAccess.BUILD_HEIGHT||r.phase()==null||r.rotation()<0||r.rotation()>=RotationTuple.VALUES.length
                         ||r.footprint().isEmpty()||r.footprint().size()>8||r.footprint().stream().anyMatch(c->c==null||Math.abs(c.x())>2||Math.abs(c.z())>2||c.y()!=0)
                         ||(r.phase()==Phase.PLACING&&r.destination()==null)||receipts.putIfAbsent(r.id(),r)!=null)throw new IOException("Invalid gravitic receipt");
                 // Other plugins register their native holder components later in setup.
@@ -78,7 +78,7 @@ final class GraviticBlockJournal {
     }
     static boolean eligible(World world,Vector3i pos){
         pos=origin(world,pos);
-        if(pos==null||pos.y<1||pos.y>=ChunkUtil.HEIGHT-1)return false;
+        if(pos==null||pos.y<1||!WorldAccess.present(world,pos.x,pos.y+1,pos.z))return false;
         var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z));if(chunk==null)return false;
         var block=WorldAccess.blockType(chunk,pos);if(block==null)return false;
         if(GraviticChestTransport.chest(block)){
@@ -102,9 +102,9 @@ final class GraviticBlockJournal {
         return !com.hexvane.strangematter.machine.MachineService.IDS.contains(block.getId());
     }
     boolean allowedBreak(World world,Ref<EntityStore> owner,ItemStack item,Vector3i pos){
-        pos=origin(world,pos);
-        if(pos==null||!world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed()||!eligible(world,pos)||reserved(world,pos)||moveBlocked.test(world,pos))return false;
-        var event=new BreakBlockEvent(item,new Vector3i(pos),world.getBlockType(pos.x,pos.y,pos.z));
+        pos=origin(world,pos);var type=pos==null?null:WorldAccess.blockType(world,pos.x,pos.y,pos.z);
+        if(pos==null||!world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(type)||!eligible(world,pos)||reserved(world,pos)||moveBlocked.test(world,pos))return false;
+        var event=new BreakBlockEvent(item,new Vector3i(pos),type);
         world.getEntityStore().getStore().invoke(owner,event);
         return !event.isCancelled()&&event.getTargetBlock().equals(pos)&&eligible(world,pos);
     }
@@ -157,6 +157,8 @@ final class GraviticBlockJournal {
     }
     void detach(UUID id){attached.remove(id);}
     void tick(World world){
+        // Keep durable ownership untouched for recovery when the world next opens.
+        if(!WorldAccess.isUsable(world))return;
         for(var r:List.copyOf(receipts.values())){
             if(!r.world().equals(world.getName()))continue;
             var checkpoint=checkpoints.get(r.id());
@@ -240,20 +242,20 @@ final class GraviticBlockJournal {
         }
     }
     private static boolean empty(World world,Cell cell){
-        if(cell.y()<1||cell.y()>=ChunkUtil.HEIGHT-1)return false;var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(cell.x(),cell.z()));
+        if(cell.y()<1||!WorldAccess.present(world,cell.x(),cell.y()+1,cell.z()))return false;var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(cell.x(),cell.z()));
         return chunk!=null&&WorldAccess.block(chunk,cell.x(),cell.y(),cell.z())==0&&WorldAccess.fluid(chunk,cell.x(),cell.y(),cell.z())==0;
     }
     private static boolean empty(World world,Cell cell,Receipt receipt){return receipt.cells(cell).stream().allMatch(p->empty(world,p));}
     static Vector3i origin(World world,Vector3i pos){
         if(pos==null||WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)return null;
-        var p=com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction.resolveBaseBlockPosition(world,new com.hypixel.hytale.protocol.BlockPosition(pos.x,pos.y,pos.z));
+        var p=WorldAccess.origin(world,new com.hypixel.hytale.protocol.BlockPosition(pos.x,pos.y,pos.z));
         return new Vector3i(p.x,p.y,p.z);
     }
     private static boolean matches(World world,Cell cell,Receipt r){
         var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(cell.x(),cell.z()));if(chunk==null)return false;
         var type=WorldAccess.blockType(chunk,cell.x(),cell.y(),cell.z());
         if(type==null||!r.block().equals(type.getId())||r.rotation()!=WorldAccess.rotation(chunk,cell.x(),cell.y(),cell.z()))return false;
-        return r.cells(cell).stream().allMatch(p->cell.pos().equals(origin(world,p.pos()))&&world.getBlock(p.x(),p.y(),p.z())==BlockType.getAssetMap().getIndex(r.block()));
+        return r.cells(cell).stream().allMatch(p->cell.pos().equals(origin(world,p.pos()))&&WorldAccess.block(world,p.x(),p.y(),p.z())==BlockType.getAssetMap().getIndex(r.block()));
     }
     private static boolean clearOfBodies(World world,Cell cell,Receipt r){
         var store=world.getEntityStore().getStore();var min=new Vector3d(cell.x()+.01,cell.y()+.01,cell.z()+.01);var max=new Vector3d(cell.x()+.99,cell.y()+.99,cell.z()+.99);

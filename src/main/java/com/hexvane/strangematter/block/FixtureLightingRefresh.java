@@ -68,7 +68,7 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
      * from disk, after its fixture source was refreshed while that neighbor was absent.
      */
     public static int refreshChunk(WorldChunk chunk) {
-        var world = chunk.getWorld();
+        var world = WorldAccess.world(chunk);
         world.debugAssertInTickingThread();
         int count = 0;
         for (int x = chunk.getX() - 1; x <= chunk.getX() + 1; x++) {
@@ -84,19 +84,21 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
 
     /** Returns the number of source-column sections handed to native lighting. */
     private static int refreshOwnFixtures(WorldChunk chunk) {
-        var world = chunk.getWorld();
+        var world = WorldAccess.world(chunk);
         var ids = fixtureIndexes();
-        var affected = new BitSet(ChunkUtil.HEIGHT_SECTIONS);
-        for (int y = 0; y < ChunkUtil.HEIGHT_SECTIONS; y++) {
+        var affected = new BitSet(WorldAccess.COLUMN_SECTIONS);
+        for (int y = 0; y < WorldAccess.COLUMN_SECTIONS; y++) {
             if (!containsFixture(WorldAccess.section(chunk,y*ChunkUtil.SIZE), ids)) continue;
             // RGB travels at most 15 blocks, less than one 32-block section.
             // Include vertical spill; the native API includes all eight loaded
             // horizontal neighbors, invalidates packet caches, and queues flood work.
-            affected.set(Math.max(0, y - 1), Math.min(ChunkUtil.HEIGHT_SECTIONS, y + 2));
+            affected.set(Math.max(0, y - 1), Math.min(WorldAccess.COLUMN_SECTIONS, y + 2));
         }
         for (int y = affected.nextSetBit(0); y >= 0; y = affected.nextSetBit(y + 1)) {
-            world.getChunkLighting().invalidateLightInChunkSection(
-                world.getChunkStore(), chunk.getX(), chunk.getZ(), y);
+            // The native single-section call now widens to both vertical neighbors
+            // itself. This set already holds them, so hand over exactly one section.
+            world.getChunkLighting().invalidateLightInChunkSections(
+                world.getChunkStore(), chunk.getX(), chunk.getZ(), y, y + 1);
         }
         return affected.cardinality();
     }

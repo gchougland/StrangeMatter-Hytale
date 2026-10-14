@@ -23,7 +23,7 @@ def span(value):
 
 def main():
     models = []
-    for suffix, source in [('Wolf', 'Beast/Wolf_Black'), ('Spectre', 'Void/Spectre_Void'), ('Crawler', 'Void/Crawler_Void')]:
+    for suffix, source in [('Wolf', 'Beast/Wolf_Black'), ('Spectre', 'Void/Void_Spectre'), ('Crawler', 'Void/Crawler_Void')]:
         original = json.loads((NATIVE / f'Server/Models/{source}.json').read_text())
         model = {key: original[key] for key in ('Model', 'Texture', 'HitBox', 'EyeHeight')}
         model['AnimationSets'] = {}

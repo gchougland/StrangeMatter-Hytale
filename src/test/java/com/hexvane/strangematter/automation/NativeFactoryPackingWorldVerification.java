@@ -74,7 +74,7 @@ public final class NativeFactoryPackingWorldVerification {
                     var r=new FactoryParcelLedger(directory).all().stream().filter(v->v.phase==FactoryParcelLedger.Phase.AVAILABLE).findFirst().orElse(null);
                     if(r==null){schedule();return;}token=r.token;
                     short found=-1;for(short i=0;i<player.inventory().getCapacity();i++)if(token.equals(FactoryParcelLedger.token(player.inventory().getItemStack(i)))){found=i;break;}
-                    require(found>=0&&"Empty".equals(world.getBlockType(24,240,16).getId())&&machines.get(world,original.block())==null,"Acknowledged parcel exists only after source geometry and registry are removed");
+                    require(found>=0&&"Empty".equals(WorldAccess.blockType(world,24,240,16).getId())&&machines.get(world,original.block())==null,"Acknowledged parcel exists only after source geometry and registry are removed");
                     parcel=player.inventory().getItemStack(found);require(factory.canPlaceParcel(parcel),"Only the acknowledged parcel can be placed");
                     require(factory.reserveParcelPlacement(parcel)&&!factory.reserveParcelPlacement(parcel),"Concurrent native placement requests cannot claim the same parcel");factory.releaseParcelPlacement(parcel);
                     player.inventory().setItemStackForSlot(found,ItemStack.EMPTY,false);

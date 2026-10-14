@@ -159,11 +159,11 @@ public final class NativeAnomalyMemoriesVerification {
         Pages(NativePlayerFixture player){this.player=player;}
         CustomPage open()throws Exception{closePage();player.player().getPageManager().openCustomPage(player.ref(),player.store(),new MemoriesPage(player.owner(),new BlockPosition(9,220,9)));var result=last();ack();return result;}
         CustomPage last(){var packet=player.packets().ofType(CustomPage.class).getLast();var bytes=MemorySegment.ofArray(new byte[packet.computeSize()]);packet.serialize(bytes,0);return CustomPage.toObject(bytes);}
-        void click(CustomUIEventBinding binding)throws Exception{ack();var event=new CustomPageEvent(CustomPageEventType.Data,binding.data);var bytes=MemorySegment.ofArray(new byte[event.computeSize()]);event.serialize(bytes,0);player.player().getPageManager().handleEvent(player.ref(),player.store(),CustomPageEvent.toObject(bytes));
+        void click(CustomUIEventBinding binding)throws Exception{ack();var event=new CustomPageEvent(CustomPageEventType.Data,binding.data);var bytes=MemorySegment.ofArray(new byte[event.computeSize()]);event.serialize(bytes,0);player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),CustomPageEvent.toObject(bytes));
             // Native category rebuilds are immediate, but SelectMemory.sendUpdate queues
             // its details delta on the world. Exercise that actual publication before ACK.
             player.world().consumeTaskQueue();ack();}
-        void ack()throws Exception{var pending=(AtomicInteger)fieldValue(player.player().getPageManager(),"customPageRequiredAcknowledgments");for(int i=0;pending.get()>0&&i<20;i++)player.player().getPageManager().handleEvent(player.ref(),player.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(pending.get()==0,"Native bench acknowledges all page packets");}
+        void ack()throws Exception{var pending=(AtomicInteger)fieldValue(player.player().getPageManager(),"customPageRequiredAcknowledgments");for(int i=0;pending.get()>0&&i<20;i++)player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(pending.get()==0,"Native bench acknowledges all page packets");}
         void closePage()throws Exception{if(player.player().getPageManager().getCustomPage()!=null)player.player().getPageManager().setPage(player.ref(),player.store(),Page.None);ack();}
         @Override public void close()throws Exception{closePage();}
     }

@@ -76,7 +76,7 @@ public final class ScientistService {
     /** Writes new section holders and installs native furnishing component holders before publication. */
     public synchronized void generate(GenerationColumn terrain) {
         if(!generationEnabled||laboratoryWeight==0)return;
-        WorldChunk chunk=terrain.chunk;World world=chunk.getWorld();
+        WorldChunk chunk=terrain.chunk;World world=terrain.world;
         if(world.getName().toLowerCase(Locale.ROOT).contains("instance"))return;
         // Reject 31 of 32 default candidates before scanning terrain for settlement furniture.
         Random random=new Random(world.getWorldConfig().getSeed()^ChunkUtil.indexChunk(chunk.getX(),chunk.getZ())^0x537472616e67654cL);
@@ -135,7 +135,7 @@ public final class ScientistService {
             int id="Empty".equals(block.name)?0:BlockType.getAssetMap().getIndex(block.name);
             terrain.set(x+block.x,y+block.y,z+block.z,block.name,block.rotation,block.filler);
         }
-        for(int dx=0;dx<9;dx++)for(int dz=0;dz<8;dz++)terrain.updateHeight(x+dx,z+dz);
+        terrain.updateHeights();
         return true;
     }
     /** Explicit placement by an operator/native settlement integrator. Does not place terrain or respawn a dead scientist. */
@@ -174,7 +174,7 @@ public final class ScientistService {
                 if(asset!=null)store.putComponent(ref,ModelComponent.getComponentType(),new ModelComponent(Model.createScaledModel(asset,model.getModel().getScale())));
             }
             var transform=store.getComponent(ref,TransformComponent.getComponentType());if(transform==null)continue;
-            var workstation=world.getBlockType(state.x+4,state.y+1,state.z+1);
+            var workstation=WorldAccess.blockType(world,state.x+4,state.y+1,state.z+1);
             if(date.getHour()>=6&&date.getHour()<18&&workstation!=null&&workstation.getId().startsWith("SM_Research_Machine")&&transform.getPosition().distanceSquared(state.x+4.5,state.y+1,state.z+1.5)<36)
                 dirty|=state.restock(slot);
             StateSupport support=StateSupport.get(ref,store);
@@ -196,7 +196,7 @@ public final class ScientistService {
     }
     private void registerMachine(World world,ScientistRecord lab,int x,int y,int z,String id) {
         var position=new org.joml.Vector3i(lab.x+x,lab.y+y,lab.z+z);
-        var block=world.getBlockType(position.x,position.y,position.z);
+        var block=WorldAccess.blockType(world,position.x,position.y,position.z);
         if(block!=null&&id.equals(block.getId()))machineRegistrar.register(world,position,id);
     }
     public synchronized boolean open(PlayerRef player,Store<EntityStore> store,UUID identity) {

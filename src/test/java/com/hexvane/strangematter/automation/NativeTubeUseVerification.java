@@ -60,7 +60,7 @@ public final class NativeTubeUseVerification {
             int before=frames;
             var event=new CustomPageEvent(CustomPageEventType.Data,payload);
             var bytes=java.lang.foreign.MemorySegment.ofArray(new byte[event.computeSize()]);event.serialize(bytes,0);
-            subject.player().getPageManager().handleEvent(subject.ref(),subject.store(),CustomPageEvent.toObject(bytes));
+            subject.player().getPageManager().handleLegacyCustomPageEvent(subject.ref(),subject.store(),CustomPageEvent.toObject(bytes));
             receive();require(frames==before+1,"Click produced exactly one acknowledged native frame: "+selector+" ("+before+" -> "+frames+")");
         }
     }
@@ -189,7 +189,7 @@ public final class NativeTubeUseVerification {
         require(Arrays.stream(frame.commands).anyMatch(c->c.type==CustomUICommandType.Append&&"StrangeMatter/TubeConfig.ui".equals(c.text)),"Native configuration page append is actually sent");
         client.receive();
     }
-    private static void acknowledge(NativePlayerFixture p){p.player().getPageManager().handleEvent(p.ref(),p.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));}
+    private static void acknowledge(NativePlayerFixture p){p.player().getPageManager().handleLegacyCustomPageEvent(p.ref(),p.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));}
     private static void close(Client client){var p=client.subject;p.player().getPageManager().setPage(p.ref(),p.store(),Page.None,false);client.receive();require(!client.custom,"Native closing SetPage was received and acknowledged");}
     private static List<SpawnParticleSystem> cues(NativePlayerFixture p){return p.packets().ofType(SpawnParticleSystem.class).stream().filter(c->c.particleSystemId.equals("SM_Tube_Take")||c.particleSystemId.equals("SM_Tube_Send")).toList();}
     private static double radial(SpawnParticleSystem p,int face){return (p.position.x-TUBE.x()-.5)*DX[face]+(p.position.y-TUBE.y()-.5)*DY[face]+(p.position.z-TUBE.z()-.5)*DZ[face];}

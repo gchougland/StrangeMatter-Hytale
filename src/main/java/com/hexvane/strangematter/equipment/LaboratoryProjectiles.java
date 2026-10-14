@@ -136,8 +136,8 @@ final class LaboratoryProjectiles {
         var muzzle=EquipmentQueries.handheldOrigin(eye,direction);var result=new Vector3d(eye);
         for(int i=1;i<=8;i++){
             var point=new Vector3d(eye).lerp(muzzle,i/8.0);var pos=block(point);
-            if(pos.y<0||pos.y>=ChunkUtil.HEIGHT||WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)break;
-            var block=world.getBlockType(pos.x,pos.y,pos.z);if(block==null||block.getMaterial()!=BlockMaterial.Empty)break;
+            if(!WorldAccess.present(world,pos.x,pos.y,pos.z)||WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)break;
+            var block=WorldAccess.blockType(world,pos.x,pos.y,pos.z);if(block==null||block.getMaterial()!=BlockMaterial.Empty)break;
             result.set(point);
         }
         return result;
@@ -256,11 +256,11 @@ final class LaboratoryProjectiles {
             int steps=Math.max(1,(int)Math.ceil(shot.velocity.length()*Math.min(dt,.25)/.15));double step=Math.min(dt,.25)/steps;
             for(int i=0;i<steps&&!done;i++) {
                 var next=new Vector3d(shot.velocity).mul(step).add(shot.position);var pos=block(next);
-                if(shot.age>10||pos.y<0||pos.y>=ChunkUtil.HEIGHT||WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null){refund(shot);done=true;break;}
-                var type=world.getBlockType(pos.x,pos.y,pos.z);
+                if(shot.age>10||!WorldAccess.present(world,pos.x,pos.y,pos.z)||WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null){refund(shot);done=true;break;}
+                var type=WorldAccess.blockType(world,pos.x,pos.y,pos.z);
                 if(type!=null&&type.getMaterial()!=BlockMaterial.Empty) {
                     var impact=shot.chrono()?block(shot.position):new Vector3i(pos).add(0,1,0);
-                    var landing=impact.y<ChunkUtil.HEIGHT?world.getBlockType(impact.x,impact.y,impact.z):null;
+                    var landing=WorldAccess.blockType(world,impact.x,impact.y,impact.z);
                     if(landing==null||landing.getMaterial()!=BlockMaterial.Empty)impact=block(shot.position);
                     impact(world,shot,impact);done=true;break;
                 }

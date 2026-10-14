@@ -7,7 +7,6 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import org.joml.Vector3i;
@@ -35,7 +34,7 @@ final class TubeEndpoints {
     void provider(TubeInventoryProvider value){provider=value;}
     static Position origin(World world,Position point){
         if(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(point.x,point.z))==null)return null;
-        var p=SimpleBlockInteraction.resolveBaseBlockPosition(world,new BlockPosition(point.x,point.y,point.z));
+        var p=WorldAccess.origin(world,new BlockPosition(point.x,point.y,point.z));
         var origin=new Position(p.x,p.y,p.z);
         return WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(origin.x,origin.z))==null?null:origin;
     }

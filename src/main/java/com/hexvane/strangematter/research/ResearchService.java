@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.research;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -261,7 +262,7 @@ public final class ResearchService implements AutoCloseable {
         ResearchNode node = noteNode(stack);
         if (node == null) { hud.notice(playerRef, store, "RESEARCH NOTES", "Unwritten notes", "Use a Research Tablet to purchase a specific experiment.", false); return; }
         if (target != null) {
-            var block = store.getExternalData().getWorld().getBlockType(target.x, target.y, target.z);
+            var block = WorldAccess.blockType(store.getExternalData().getWorld(), target.x, target.y, target.z);
             var transform = store.getComponent(currentRef, com.hypixel.hytale.server.core.modules.entity.component.TransformComponent.getComponentType());
             boolean inRange = transform != null && transform.getPosition().distanceSquared(target.x + .5, target.y + .5, target.z + .5) <= 100;
             if (inRange && "SM_Research_Machine".equals(com.hexvane.strangematter.machine.MachineService.baseId(block))) {

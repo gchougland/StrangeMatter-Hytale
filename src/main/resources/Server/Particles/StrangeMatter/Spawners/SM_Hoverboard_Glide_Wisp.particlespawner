@@ -58,7 +58,7 @@
     "UVOption": "None",
     "InitialAnimationFrame": {
       "Color": "#66e9ff",
-      "Opacity": 0,
+      "Opacity": 1,
       "Scale": {
         "X": {
           "Min": 0.08,

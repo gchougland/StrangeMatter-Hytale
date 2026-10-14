@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.equipment.NativePlayerFixture;
 
@@ -76,19 +77,19 @@ public final class NativeWarpLandingVerification {
         try{
             for(int x=30;x<=33;x++)for(int z=11;z<=13;z++){
                 var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));require(chunk!=null,"Both native chunk-boundary fixture columns are loaded");
-                for(int y=239;y<ChunkUtil.HEIGHT;y++){
+                for(int y=239;y<WorldAccess.BUILD_HEIGHT;y++){
                     var section=WorldAccess.section(chunk,y);
                     saved.put(new Vector3i(x,y,z),new Cell(section.get(x,y,z),section.getRotationIndex(x,y,z),section.getFiller(x,y,z)));
                     section.set(x,y,z,y==240?BlockType.getAssetMap().getIndex("Rock_Stone"):0,0,0);
                 }
-                WorldAccess.column(chunk).updateHeight(x,z);
+                GenerationColumn.loaded(chunk).updateHeights();
             }
             var effects=new HytaleAnomalyEffects();var body=new BoundingBox(new Box(-.6,0,-.35,.6,1.8,.35));
             var position=HytaleAnomalyEffects.safeSurface(world,31,12);
             require(position!=null&&position.y==241&&effects.fitsAt(world,body,position),"Native full body safely straddles the loaded x31/x32 chunk boundary with real ground contact");
             var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunk(0,0));
             int bread=BlockType.getAssetMap().getIndex("Food_Bread");require(bread>=0,"Native noncolliding semitransparent bread asset exists");
-            WorldAccess.section(chunk,250).set(31,250,12,bread,0,0);WorldAccess.column(chunk).updateHeight(31,12);
+            WorldAccess.section(chunk,250).set(31,250,12,bread,0,0);GenerationColumn.loaded(chunk).updateHeights();
             position=HytaleAnomalyEffects.safeSurface(world,31,12);
             require(position!=null&&position.y==251,"Native opacity heightmap actually selects unsupported bread above the solid floor");
             int result=CollisionModule.get().validatePosition(world,body.getBoundingBox(),position,new CollisionResult());
@@ -104,7 +105,7 @@ public final class NativeWarpLandingVerification {
                 var p=entry.getKey();var value=entry.getValue();var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));
                 WorldAccess.section(chunk,p.y).set(p.x,p.y,p.z,value.block,value.rotation,value.filler);columns.add(new Vector3i(p.x,0,p.z));
             }
-            for(var p:columns)WorldAccess.column(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z))).updateHeight(p.x,p.z);
+            for(var p:columns)GenerationColumn.loaded(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z))).updateHeights();
         }
     }
     private static void verifyLoads(World world){

@@ -84,7 +84,7 @@ public final class NativeCognitionSymbolsVerification {
     }
     private static void verifyOrderedPresentation(java.lang.reflect.Method bind,java.lang.reflect.Method render,long delay,boolean disruptions)throws Exception{
         var manager=new com.hypixel.hytale.server.core.entity.entities.player.pages.PageManager();var page=new GatePage();
-        var pageField=manager.getClass().getDeclaredField("customPage");pageField.setAccessible(true);pageField.set(manager,page);
+        var pageField=manager.getClass().getDeclaredField("legacyCustomPage");pageField.setAccessible(true);pageField.set(manager,page);
         var counterField=manager.getClass().getDeclaredField("customPageRequiredAcknowledgments");counterField.setAccessible(true);
         // Test-only setup of the real native gate. Production never reads or changes this counter.
         var counter=(AtomicInteger)counterField.get(manager);var clock=new AtomicLong();var queue=new ArrayDeque<Runnable>();
@@ -94,7 +94,7 @@ public final class NativeCognitionSymbolsVerification {
             game.advanceInputClock(clock.get());if(game.control(ResearchType.COGNITION,"symbol",Integer.parseInt(data.value.split(":")[2])))accepted.incrementAndGet();
         },clock::get);page.lease=lease;connection.activate(lease);
         var probeField=lease.getClass().getDeclaredField("nativeProbe");probeField.setAccessible(true);
-        probeField.set(lease,(java.util.function.Consumer<String>)raw->manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Data,raw)));
+        probeField.set(lease,(java.util.function.Consumer<String>)raw->manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Data,raw)));
         try{
             var initialCommands=new UICommandBuilder();render.invoke(null,initialCommands,p);var events=new UIEventBuilder();bind.invoke(null,events,lease);
             var initial=wire(initialCommands,events);require(lit(initial)==-1,"Inserted note has no highlighted rune before Begin");
@@ -105,7 +105,7 @@ public final class NativeCognitionSymbolsVerification {
                 if(counter.get()>0&&clock.get()>=ackAt){
                     // Reproduce a real ACK which Hytale processes but the passive observer misses.
                     if(!disruptions||frames%7!=0)connection.acknowledged();
-                    manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
+                    manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
                 }
                 long ticks=game.ticks();int index=p.displayIndex;boolean gap=p.displayGap;
                 if(!lease.ready()){
@@ -138,7 +138,7 @@ public final class NativeCognitionSymbolsVerification {
                 // Allow three full seconds of recall before entering the answer.
                 for(int i=0;i<15;i++){
                     clock.addAndGet(200_000_000L);connection.acknowledged();
-                    manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
+                    manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
                     require(lease.ready(),"Immediate actual ACK permits the next 20 Hz batch");
                     game.advancePresentationClock(clock.get());for(int tick=0;tick<4;tick++)game.tick();
                     var commands=new UICommandBuilder();render.invoke(null,commands,p);var frame=wire(commands,new UIEventBuilder());
@@ -154,7 +154,7 @@ public final class NativeCognitionSymbolsVerification {
             for(int symbol:p.pattern){route(connection,queue,initial.eventBindings[symbol].data);clock.addAndGet(250_000_000L);}
             require(accepted.get()==p.pattern.length&&p.stable&&counter.get()==1,"Full recall succeeds at original debounce without consuming the native ACK");
             var locked=new UICommandBuilder();render.invoke(null,locked,p);require(lit(wire(locked,new UIEventBuilder()))==-1,"Correct sequence clears all highlights instead of leaving one stuck");
-            connection.acknowledged();manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
+            connection.acknowledged();manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));
             require(counter.get()==0&&lease.ready(),"Original ACK drains after recall without underflow");
         }finally{lease.close();}
         System.out.println("PASS: complete numbered cognition cue with dark gaps, real native gate, "+delay/1_000_000+"ms RTT, "+(disruptions?"8s pending frame and skipped ACK observations":"genuine 20 Hz with three seconds of recall")+" and live input.");
@@ -206,7 +206,7 @@ public final class NativeCognitionSymbolsVerification {
         var space=ResearchMachinePage.class.getDeclaredMethod("renderSpace",UICommandBuilder.class,ResearchSession.Panel.class);space.setAccessible(true);
         var gravity=ResearchMachinePage.class.getDeclaredMethod("renderGravity",UICommandBuilder.class,ResearchSession.Panel.class);gravity.setAccessible(true);
         var manager=new com.hypixel.hytale.server.core.entity.entities.player.pages.PageManager();var gatePage=new GatePage();
-        var pageField=manager.getClass().getDeclaredField("customPage");pageField.setAccessible(true);pageField.set(manager,gatePage);
+        var pageField=manager.getClass().getDeclaredField("legacyCustomPage");pageField.setAccessible(true);pageField.set(manager,gatePage);
         var countField=manager.getClass().getDeclaredField("customPageRequiredAcknowledgments");countField.setAccessible(true);var counter=(AtomicInteger)countField.get(manager);
         var game=new ResearchSession(new ResearchNode("native_puzzles","general","Calibration","",Map.of(ResearchType.ENERGY,1,ResearchType.SPACE,1),List.of()),18);
         game.begin();var wave=game.panel(ResearchType.ENERGY);wave.value=wave.target;wave.secondary=wave.targetSecondary;
@@ -216,7 +216,7 @@ public final class NativeCognitionSymbolsVerification {
             var fields=data.value.split(":");game.advanceInputClock(clock.get());
             require(fields[0].equals("SPACE")&&game.control(ResearchType.SPACE,fields[1],Integer.parseInt(fields[2])),"Wire-decoded axis and bend controls remain valid while a frame is pending");accepted.incrementAndGet();
         },clock::get);gatePage.lease=lease;connection.activate(lease);
-        var probe=lease.getClass().getDeclaredField("nativeProbe");probe.setAccessible(true);probe.set(lease,(java.util.function.Consumer<String>)raw->manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Data,raw)));
+        var probe=lease.getClass().getDeclaredField("nativeProbe");probe.setAccessible(true);probe.set(lease,(java.util.function.Consumer<String>)raw->manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Data,raw)));
         try(var service=new ResearchService(java.nio.file.Files.createTempDirectory("sm-calibration-wire-"))){
             var page=new ResearchMachinePage(overlayPlayer(),service,new org.joml.Vector3i());
             var sessionField=ResearchMachinePage.class.getDeclaredField("session");sessionField.setAccessible(true);sessionField.set(page,game);
@@ -226,7 +226,7 @@ public final class NativeCognitionSymbolsVerification {
             connection.sentPage(true);counter.incrementAndGet();
             for(int poll=0;poll<20;poll++){clock.addAndGet(200_000_000L);require(!lease.ready(),"A real outstanding native ACK never advances the decorative wave");}
             require(wave.angle==0&&game.ticks()==0,"Waiting for native delivery leaves phase and physics untouched");
-            connection.acknowledged();manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(lease.ready(),"Genuine ACK permits the next frame");
+            connection.acknowledged();manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(lease.ready(),"Genuine ACK permits the next frame");
             game.tick();require(wave.stable&&wave.stableTicks==1,"The first acknowledged aligned wave tick becomes stable immediately");
             for(int i=0;i<3;i++)game.tick();cmds=new UICommandBuilder();energy.invoke(page,cmds,wave);var moved=wire(cmds,new UIEventBuilder());
             require(wave.angle>0&&!anchor(first,"#WaveLive0.Anchor").equals(anchor(moved,"#WaveLive0.Anchor")),"Acknowledged simulation actually moves the native wave geometry");
@@ -239,7 +239,7 @@ public final class NativeCognitionSymbolsVerification {
             }
             require(accepted.get()==4&&lattice.value==1&&lattice.secondary==-1,"Actual nonced native controls reach the accepted visual margin using both axes and directions");
             require(counter.get()==1&&game.ticks()==ticks&&wave.angle==phase&&!lease.ready(),"Live puzzle input cannot steal the outstanding native ACK or advance unseen waves");
-            connection.acknowledged();manager.handleEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(lease.ready(),"Original native ACK still drains normally after live controls");
+            connection.acknowledged();manager.handleLegacyCustomPageEvent(null,null,new CustomPageEvent(CustomPageEventType.Acknowledge,null));require(lease.ready(),"Original native ACK still drains normally after live controls");
             for(int i=0;i<4;i++)game.tick();cmds=new UICommandBuilder();space.invoke(page,cmds,lattice);var aligned=wire(cmds,new UIEventBuilder());verifyCentres(aligned,"SpaceTarget","SpaceDot",49);
             require(lattice.stable&&lattice.value==0&&lattice.secondary==0&&aligned.eventBindings.length==0,"A near-aligned lattice visibly settles to exact target centres without rebinding");
             try(var stream=ResearchMachinePage.class.getResourceAsStream("/Common/UI/Custom/StrangeMatter/ResearchMachine.ui")){

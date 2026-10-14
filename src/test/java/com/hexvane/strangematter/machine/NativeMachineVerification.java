@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.machine;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.google.gson.Gson;
 import com.hexvane.strangematter.research.ResearchService;
 import com.hexvane.strangematter.effects.MachineLinks;
@@ -85,12 +86,12 @@ public final class NativeMachineVerification {
         System.out.println("NATIVE_GADGET_CHARGING_VERIFICATION_PASSED: bounded and rejected transfers, metadata, legacy empty dock, native save and snapshot, full-only automation.");
     }
     public static void verifyGrounding(com.hypixel.hytale.server.core.universe.world.World world,MachineService machines){
-        var position=new org.joml.Vector3i(19,10,19);world.setBlock(position.x,position.y,position.z,"SM_Rift_Stabilizer");
+        var position=new org.joml.Vector3i(19,10,19);WorldAccess.set(world,position.x,position.y,position.z,"SM_Rift_Stabilizer");
         var state=machines.register(world,position,"SM_Rift_Stabilizer");
         require(machines.grounded(world,state.center(),8),"Enabled registered stabilizer grounds its nearby rift");
         machines.toggle(state);require(!machines.grounded(world,state.center(),8),"Disabled stabilizer immediately stops grounding");
         machines.toggle(state);require(machines.grounded(world,state.center(),8),"Re-enabled stabilizer resumes grounding");
-        world.setBlock(position.x,position.y,position.z,"Empty");require(!machines.grounded(world,state.center(),8),"Missing physical block cannot ground even before registry cleanup");
+        WorldAccess.set(world,position.x,position.y,position.z,"Empty");require(!machines.grounded(world,state.center(),8),"Missing physical block cannot ground even before registry cleanup");
         machines.removed(world,position);
         System.out.println("NATIVE_GROUNDING_VERIFICATION_PASSED: enabled/disabled/restored/missing physical stabilizer with lock-free anomaly hook.");
         try{com.hexvane.strangematter.automation.NativeChargingWorldVerification.verify(world,machines.research);}catch(Exception failure){throw new IllegalStateException("Native charging network verification failed",failure);}

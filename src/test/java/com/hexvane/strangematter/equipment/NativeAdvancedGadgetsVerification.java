@@ -29,27 +29,27 @@ public final class NativeAdvancedGadgetsVerification {
         verifyGeometry();var store=world.getEntityStore().getStore();
         var directory=Files.createTempDirectory("sm-gravitic-transport-");var saved=new CompletableFuture<Void>();
         var journal=new GraviticBlockJournal(directory,w->saved);var origin=new Vector3i(23,112,23);
-        for(int x=18;x<=29;x++)for(int z=18;z<=29;z++)for(int y=111;y<=119;y++)world.setBlock(x,y,z,"Empty");
-        world.setBlock(origin.x,origin.y,origin.z,"Rock_Stone");
+        for(int x=18;x<=29;x++)for(int z=18;z<=29;z++)for(int y=111;y<=119;y++)WorldAccess.set(world,x,y,z,"Empty");
+        WorldAccess.set(world,origin.x,origin.y,origin.z,"Rock_Stone");
         require(GraviticBlockJournal.eligible(world,origin),"Ordinary native stone is transportable");
         var id=journal.begin(world,UUID.randomUUID(),origin);require(id!=null,"Native block removal creates durable receipt");
-        require(world.getBlock(origin.x,origin.y,origin.z)==0&&!journal.ready(id)&&journal.reserved(world,origin),"Removed source remains reserved until its checkpoint succeeds");
+        require(WorldAccess.block(world,origin.x,origin.y,origin.z)==0&&!journal.ready(id)&&journal.reserved(world,origin),"Removed source remains reserved until its checkpoint succeeds");
         var visual=journal.visual(world,id);require(visual!=null&&visual.isValid()&&store.getComponent(visual,BlockEntity.getComponentType())!=null,"Transport uses a native moving block representation");
         require(store.getComponent(visual,com.hypixel.hytale.server.core.universe.world.storage.EntityStore.REGISTRY.getNonSerializedComponentType())!=null,"Presentation cannot persist independently and duplicate terrain");
-        var step=new Vector3d(4,0,0);world.setBlock(25,112,23,"Rock_Stone");
+        var step=new Vector3d(4,0,0);WorldAccess.set(world,25,112,23,"Rock_Stone");
         double fraction=AdvancedGadgetTargeting.sweep(store,GraviticBlockJournal.BOX,new Vector3d(23.5,112.5,23.5),step);
-        require(fraction>0&&fraction<.26,"Full native swept block collider stops before a wall");world.setBlock(25,112,23,"Empty");
+        require(fraction>0&&fraction<.26,"Full native swept block collider stops before a wall");WorldAccess.set(world,25,112,23,"Empty");
         saved.complete(null);journal.tick(world);require(journal.ready(id)&&!journal.reserved(world,origin),"Source checkpoint releases source and enables relocation");
         // Recovery without a live owner may undo only its original authorized removal.
-        journal.detach(id);journal.tick(world);require(world.getBlockType(origin.x,origin.y,origin.z).getId().equals("Rock_Stone"),"Unattached block recovers its original source");journal.tick(world);require(journal.receipt(id)==null,"Placement checkpoint retires ownership");store.removeEntity(visual,RemoveReason.REMOVE);
+        journal.detach(id);journal.tick(world);require(WorldAccess.blockType(world,origin.x,origin.y,origin.z).getId().equals("Rock_Stone"),"Unattached block recovers its original source");journal.tick(world);require(journal.receipt(id)==null,"Placement checkpoint retires ownership");store.removeEntity(visual,RemoveReason.REMOVE);
         var persisted=Files.readString(directory.resolve("gravitic-blocks.json"));require(!persisted.contains(id.toString()),"Retirement reaches the journal on disk");
 
         // Acknowledged held block and occupied source: never overwrite construction or duplicate elsewhere.
         var crash=new GraviticBlockJournal.Receipt(UUID.randomUUID(),UUID.randomUUID(),world.getName(),"Rock_Stone",0,new GraviticBlockJournal.Cell(23,112,23),null,GraviticBlockJournal.Phase.HELD);
-        Files.writeString(directory.resolve("gravitic-blocks.json"),new Gson().toJson(new GraviticBlockJournal.Saved(1,List.of(crash))));world.setBlock(23,112,23,"Wood_Hardwood_Planks");
+        Files.writeString(directory.resolve("gravitic-blocks.json"),new Gson().toJson(new GraviticBlockJournal.Saved(1,List.of(crash))));WorldAccess.set(world,23,112,23,"Wood_Hardwood_Planks");
         var restored=new GraviticBlockJournal(directory,w->CompletableFuture.completedFuture(null));restored.tick(world);
-        require(restored.receipt(crash.id())!=null&&"Wood_Hardwood_Planks".equals(world.getBlockType(23,112,23).getId()),"Restart retains receipt and occupied return cell");
-        world.setBlock(23,112,23,"Empty");restored.tick(world);restored.tick(world);require(restored.receipt(crash.id())==null&&"Rock_Stone".equals(world.getBlockType(23,112,23).getId()),"Restart restores exactly once after return becomes empty");
+        require(restored.receipt(crash.id())!=null&&"Wood_Hardwood_Planks".equals(WorldAccess.blockType(world,23,112,23).getId()),"Restart retains receipt and occupied return cell");
+        WorldAccess.set(world,23,112,23,"Empty");restored.tick(world);restored.tick(world);require(restored.receipt(crash.id())==null&&"Rock_Stone".equals(WorldAccess.blockType(world,23,112,23).getId()),"Restart restores exactly once after return becomes empty");
 
         try(var player=NativePlayerFixture.create(world,"ArcVerification",new Vector3d(20.5,116,20.5))){
             var first=NPCPlugin.get().spawnNPC(store,"Zombie",null,new Vector3d(20.5,116,24),new Rotation3f()).first();
@@ -64,7 +64,7 @@ public final class NativeAdvancedGadgetsVerification {
                 var chain=ArcProjector.chain(player.ref(),store,aim);require(chain.size()==2&&chain.getFirst().equals(first)&&chain.get(1).equals(second),"Actual chain targets nearest aimed hostile then visible hostile, skips neutral: found="+chain.size()+", first="+chain.contains(first)+", second="+chain.contains(second)+", neutral="+chain.contains(neutral));
                 int healthIndex=DefaultEntityStatTypes.getHealth();var health=store.getComponent(first,EntityStatMap.getComponentType());float before=health.get(healthIndex).get();
                 ArcProjector.fire(world,player.ref(),aim,5);require(health.get(healthIndex).get()<before,"Arc pulse executes native player-attributed damage");
-                for(int y=115;y<=119;y++)world.setBlock(22,y,24,"Rock_Stone");
+                for(int y=115;y<=119;y++)WorldAccess.set(world,22,y,24,"Rock_Stone");
                 require(!AdvancedGadgetTargeting.visible(store,center,AdvancedGadgetTargeting.center(second,store)),"Hop line of sight respects native solid terrain");
                 chain=ArcProjector.chain(player.ref(),store,aim);require(chain.size()==1,"Obstructed enemy is excluded from chain");
                 // Real NPC identity is held with a finite owned effect and restored on a free release.
@@ -100,11 +100,11 @@ public final class NativeAdvancedGadgetsVerification {
                 var move=new GraviticBlockJournal(Files.createTempDirectory("sm-native-relocation-"),w->CompletableFuture.completedFuture(null));
                 var moveId=move.begin(world,player.owner().getUuid(),origin);move.tick(world);
                 require(moveId!=null&&move.ready(moveId)&&move.place(world,moveId,player.ref(),new Vector3d(26.5,112.5,26.5)),"Authorized native placement relocates acknowledged block");
-                var destination=move.receipt(moveId).destination();require(move.reserved(world,destination.pos())&&world.getBlock(origin.x,origin.y,origin.z)==0,"Relocation reserves new destination and leaves original source empty");
-                move.tick(world);require(move.receipt(moveId)==null&&"Rock_Stone".equals(world.getBlockType(destination.x(),destination.y(),destination.z()).getId()),"Relocated destination survives durable ownership retirement");
+                var destination=move.receipt(moveId).destination();require(move.reserved(world,destination.pos())&&WorldAccess.block(world,origin.x,origin.y,origin.z)==0,"Relocation reserves new destination and leaves original source empty");
+                move.tick(world);require(move.receipt(moveId)==null&&"Rock_Stone".equals(WorldAccess.blockType(world,destination.x(),destination.y(),destination.z()).getId()),"Relocated destination survives durable ownership retirement");
             }finally{if(first.isValid())store.removeEntity(first,RemoveReason.REMOVE);if(second.isValid())store.removeEntity(second,RemoveReason.REMOVE);if(neutral.isValid())store.removeEntity(neutral,RemoveReason.REMOVE);}
         }
-        for(int x=18;x<=29;x++)for(int z=18;z<=29;z++)for(int y=111;y<=119;y++)world.setBlock(x,y,z,"Empty");
+        for(int x=18;x<=29;x++)for(int z=18;z<=29;z++)for(int y=111;y<=119;y++)WorldAccess.set(world,x,y,z,"Empty");
         verifyCreatureTransport(world);
         NativeGraviticChestVerification.verify(world);
         System.out.println("NATIVE_ADVANCED_GADGETS_VERIFICATION_PASSED: native block ownership/checkpoints/recovery, swept collision, hostile-only chains, wall rejection, attributed arc damage, grounded creature lift and matched creature/block throws.");
@@ -112,7 +112,7 @@ public final class NativeAdvancedGadgetsVerification {
     private static void verifyCreatureTransport(World world)throws Exception{
         var store=world.getEntityStore().getStore();var directory=Files.createTempDirectory("sm-native-creature-flight-");var hud=new GadgetHudService();
         var gravity=new GraviticManipulator(new GraviticBlockJournal(directory,w->CompletableFuture.completedFuture(null)),hud);
-        for(int x=8;x<=28;x++)for(int z=8;z<=28;z++)for(int y=139;y<=150;y++)world.setBlock(x,y,z,y==139?"Rock_Stone":"Empty");
+        for(int x=8;x<=28;x++)for(int z=8;z<=28;z++)for(int y=139;y<=150;y++)WorldAccess.set(world,x,y,z,y==139?"Rock_Stone":"Empty");
         try(var player=NativePlayerFixture.create(world,"CreatureFlightVerification",new Vector3d(12.5,140,12.5))){
             var cosmetics=com.hypixel.hytale.server.core.cosmetics.CosmeticsModule.get();
             var skin=cosmetics.generateRandomSkin(new Random(1729));cosmetics.validateSkin(skin);
@@ -162,7 +162,7 @@ public final class NativeAdvancedGadgetsVerification {
             }finally{gravity.cleanup(world);if(target.isValid())store.removeEntity(target,RemoveReason.REMOVE);}
 
             // Exercise the working block path through identical inputs and compare actual displacement.
-            var source=new Vector3i(12,142,16);world.setBlock(source.x,source.y,source.z,"Rock_Stone");
+            var source=new Vector3i(12,142,16);WorldAccess.set(world,source.x,source.y,source.z,"Rock_Stone");
             store.getComponent(player.ref(),HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(eye,new Vector3d(12.5,142.5,16.5)));
             var tool=new ItemStack(GraviticManipulator.ITEM,1);player.hotbar().setItemStackForSlot((short)0,tool,false);
             gravity.interact(player.owner(),store,player.hotbar(),(short)0,tool,"gravity_grab");
@@ -179,14 +179,14 @@ public final class NativeAdvancedGadgetsVerification {
             require(blockDisplacement.distance(creatureDisplacement)<.08,"Actual creature and block throws have matching bounded trajectories: creature="+creatureDisplacement+", block="+blockDisplacement);
             gravity.cleanup(world);
             gravity.blocks.tick(world);
-            require("Rock_Stone".equals(world.getBlockType(source.x,source.y,source.z).getId()),"Block comparison cleanup restores the transported cube exactly once");
-            world.setBlock(source.x,source.y,source.z,"Empty"); // The restored cube would be directly above the next creature's head.
+            require("Rock_Stone".equals(WorldAccess.blockType(world,source.x,source.y,source.z).getId()),"Block comparison cleanup restores the transported cube exactly once");
+            WorldAccess.set(world,source.x,source.y,source.z,"Empty"); // The restored cube would be directly above the next creature's head.
             verifyCreatureReleaseBoundaries(world,player,gravity,eye,goal);
             verifyDroppedItemCarry(world,player,gravity,eye,goal);
             verifyBirdCarry(world,player,gravity,eye,goal);
         }finally{
             gravity.cleanup(world);hud.close();
-            for(int x=8;x<=28;x++)for(int z=8;z<=28;z++)for(int y=139;y<=150;y++)world.setBlock(x,y,z,"Empty");
+            for(int x=8;x<=28;x++)for(int z=8;z<=28;z++)for(int y=139;y<=150;y++)WorldAccess.set(world,x,y,z,"Empty");
         }
     }
     private static void verifyBirdCarry(World world,NativePlayerFixture player,GraviticManipulator gravity,Vector3d eye,Vector3d goal)throws Exception{

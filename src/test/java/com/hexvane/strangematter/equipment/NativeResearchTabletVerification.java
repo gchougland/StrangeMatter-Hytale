@@ -102,10 +102,10 @@ public final class NativeResearchTabletVerification {
         }
         void nativeClick(CustomUIEventBinding binding)throws Exception{
             require(pending()==0,"Static guide native input has no pending ACK");var event=new CustomPageEvent(CustomPageEventType.Data,binding.data);
-            require(!PacketAdapters.__handleInbound(player.packets(),event),"Static reading page events remain native");player.player().getPageManager().handleEvent(player.ref(),player.store(),event);observe();
+            require(!PacketAdapters.__handleInbound(player.packets(),event),"Static reading page events remain native");player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),event);observe();
         }
         CustomPage frame(ResearchTabletPage page)throws Exception{var method=ResearchTabletPage.class.getDeclaredMethod("renderFrame",com.hypixel.hytale.component.Ref.class,com.hypixel.hytale.component.Store.class);method.setAccessible(true);method.invoke(page,player.ref(),player.store());observe();return last();}
-        void ackAll()throws Exception{observe();while(pending()>0){var event=new CustomPageEvent(CustomPageEventType.Acknowledge,null);require(!PacketAdapters.__handleInbound(player.packets(),event),"Native ACK passes unchanged");player.player().getPageManager().handleEvent(player.ref(),player.store(),event);}}
+        void ackAll()throws Exception{observe();while(pending()>0){var event=new CustomPageEvent(CustomPageEventType.Acknowledge,null);require(!PacketAdapters.__handleInbound(player.packets(),event),"Native ACK passes unchanged");player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),event);}}
         @Override public void close()throws Exception{player.player().getPageManager().setPage(player.ref(),player.store(),Page.None);observe();ackAll();}
     }
 }

@@ -53,7 +53,7 @@ public final class NativeGadgetDockDisplayVerification {
             var before=factory.dockDisplays.displayed(burner);
             source.charging.setItemStackForSlot((short)0,GadgetEnergy.withCharge(scanner,GadgetEnergy.charge(scanner)+1),false);factory.dockDisplays.sync(world,burner,source);
             require(factory.dockDisplays.displayed(burner)==before,"Continuous charging never respawns or jitters the displayed model");
-            var type=world.getBlockType(burner.x,burner.y,burner.z);int rotated=RotationTuple.of(Rotation.Ninety,Rotation.None).index();
+            var type=WorldAccess.blockType(world,burner.x,burner.y,burner.z);int rotated=RotationTuple.of(Rotation.Ninety,Rotation.None).index();
             WorldAccess.set(chunk,burner.x,burner.y,burner.z,BlockType.getAssetMap().getIndex(type.getId()),type,rotated,0,NO_UPDATE_STATE|NO_SEND_PARTICLES|NO_UPDATE_NEIGHBOR_CONNECTIONS|FORCE_CHANGED);
             factory.dockDisplays.sync(world,burner,source);var turned=factory.dockDisplays.displayed(burner);
             require(!before.isValid()&&turned!=null&&turned.isValid(),"Facing change retires the old display before replacing it");
@@ -70,7 +70,7 @@ public final class NativeGadgetDockDisplayVerification {
             var chargerRef=factory.dockDisplays.displayed(charger);factory.dockDisplays.retain(world,Set.of());
             require(!chargerRef.isValid()&&factory.dockDisplays.displayed(charger)==null,"Unloaded machine lists retire presentation entities");
         }finally{
-            var type=world.getBlockType(burner.x,burner.y,burner.z);WorldAccess.set(chunk,burner.x,burner.y,burner.z,BlockType.getAssetMap().getIndex(type.getId()),type,originalRotation,0,NO_UPDATE_STATE|NO_SEND_PARTICLES|NO_UPDATE_NEIGHBOR_CONNECTIONS|FORCE_CHANGED);
+            var type=WorldAccess.blockType(world,burner.x,burner.y,burner.z);WorldAccess.set(chunk,burner.x,burner.y,burner.z,BlockType.getAssetMap().getIndex(type.getId()),type,originalRotation,0,NO_UPDATE_STATE|NO_SEND_PARTICLES|NO_UPDATE_NEIGHBOR_CONNECTIONS|FORCE_CHANGED);
             source.charging.setItemStackForSlot((short)0,scanner,false);target.charging.setItemStackForSlot((short)0,gun,false);
             factory.dockDisplays.sync(world,burner,source);factory.dockDisplays.sync(world,charger,target);
         }

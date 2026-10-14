@@ -4,6 +4,7 @@ import com.hexvane.strangematter.anomaly.AnomalyService;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.events.ChunkPreLoadProcessEvent;
 import com.hypixel.hytale.server.core.universe.world.events.ChunkSectionPreLoadProcessEvent;
@@ -19,7 +20,8 @@ public final class GenerationCoordinator {
     public void column(ChunkPreLoadProcessEvent event){
         if(!event.isNewlyGenerated())return;
         var chunk=event.getChunk();var blocks=event.getHolder().getComponent(BlockChunk.getComponentType());
-        if(blocks!=null)pending.put(new Key(chunk.getWorld(),chunk.getIndex()),new GenerationColumn(chunk,blocks));
+        var heights=event.getHolder().getComponent(HeightmapColumn.getComponentType());
+        if(blocks!=null&&heights!=null)pending.put(new Key(event.getWorld(),chunk.getIndex()),new GenerationColumn(event.getWorld(),chunk,blocks,heights));
     }
     public void section(ChunkSectionPreLoadProcessEvent event){
         if(!event.isNewlyGenerated())return;

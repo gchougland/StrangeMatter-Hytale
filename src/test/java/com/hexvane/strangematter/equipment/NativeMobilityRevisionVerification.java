@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.ui.gadget.GadgetHudService;
 import com.hypixel.hytale.builtin.mounts.MountPlugin;
 import com.hypixel.hytale.codec.Codec;
@@ -33,7 +34,7 @@ public final class NativeMobilityRevisionVerification {
                 .withMetadata("CustomOwnerNote",Codec.STRING,"keep navy paint and calibration");
         verifyReceiptBoundaries(directory.resolve("receipts"),original);
         try(var fixture=NativePlayerFixture.create(world,"NativeHoverboardVerification",new Vector3d(16.5,17,16.5));var hud=new GadgetHudService()){
-            world.setBlock(16,16,16,"Rock_Stone");
+            WorldAccess.set(world,16,16,16,"Rock_Stone");
             var mobility=new MobilityTools(hud,directory.resolve("live"));
             fixture.hotbar().setItemStackForSlot((short)0,original,false);
             fixture.store().getComponent(fixture.ref(),InventoryComponent.Hotbar.getComponentType()).setActiveSlot((byte)0,fixture.ref(),fixture.store());

@@ -1,6 +1,6 @@
 {
-  "Model": "NPC/Void/Spectre_Void/Models/Model.blockymodel",
-  "Texture": "NPC/Void/Spectre_Void/Models/Texture.png",
+  "Model": "NPC/Void/Void_Spectre/Models/Model.blockymodel",
+  "Texture": "NPC/Void/Void_Spectre/Models/Texture.png",
   "HitBox": {
     "Max": {
       "X": 0.4,
@@ -18,7 +18,7 @@
     "Idle": {
       "Animations": [
         {
-          "Animation": "NPC/Void/Spectre_Void/Animations/Default/Idle.blockyanim",
+          "Animation": "NPC/Void/Void_Spectre/Animations/Default/Idle.blockyanim",
           "Speed": 0.9,
           "Looping": true
         }
@@ -27,7 +27,7 @@
     "Run": {
       "Animations": [
         {
-          "Animation": "NPC/Void/Spectre_Void/Animations/Default/Run.blockyanim",
+          "Animation": "NPC/Void/Void_Spectre/Animations/Default/Run.blockyanim",
           "Speed": 0.9,
           "Looping": true
         }
@@ -40,11 +40,11 @@
         "Y": 0,
         "Z": 0
       },
-      "SystemId": "Spectre_Void_Tail",
+      "SystemId": "Void_Spectre_Tail",
       "TargetNodeName": "Chest"
     },
     {
-      "SystemId": "Spectre_Void_Body",
+      "SystemId": "Void_Spectre_Body",
       "TargetNodeName": "Chest"
     }
   ]

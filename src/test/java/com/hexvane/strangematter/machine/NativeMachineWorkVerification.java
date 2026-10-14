@@ -27,11 +27,11 @@ public final class NativeMachineWorkVerification {
                 int filler=WorldAccess.filler(chunk,x,71,3);
                 machine.active=true;if(id.equals("SM_Reality_Forge"))machine.recipe=machines.recipes.getFirst().id;
                 require(MachineWorkEffects.sync(world,machine),"Native working state starts: "+id);
-                require(machines.valid(world,machine)&&MachineService.baseId(world.getBlockType(x,71,3)).equals(id),"Tall working filler retains the same machine identity: "+id);
+                require(machines.valid(world,machine)&&MachineService.baseId(WorldAccess.blockType(world,x,71,3)).equals(id),"Tall working filler retains the same machine identity: "+id);
                 require(WorldAccess.rotation(chunk,x,70,3)==1&&WorldAccess.filler(chunk,x,71,3)==filler,"State transition preserves orientation and upper filler offset: "+id);
                 require(!MachineWorkEffects.sync(world,machine),"Unchanged working state does not restart its animation/audio: "+id);
                 machine.enabled=false;MachineWorkEffects.sync(world,machine);
-                require(world.getBlockType(x,70,3).getId().equals(id),"Disabled machine returns to silent unanimated base: "+id);
+                require(WorldAccess.blockType(world,x,70,3).getId().equals(id),"Disabled machine returns to silent unanimated base: "+id);
                 machine.enabled=true;machine.active=false;machine.recipe="";x+=4;
             }
             var condenser=created.get(0);var burner=created.get(1);var forge=created.get(2);var stabilizer=created.get(3);
@@ -56,16 +56,16 @@ public final class NativeMachineWorkVerification {
             // Reconcile a persisted Working variant against current requirements on the next tick.
             condenser.active=true;MachineWorkEffects.sync(world,condenser);condenser.energy=0;
             machines.tick(world,.05);require(!isWorking(world,condenser),"Reloaded stale working state is stopped when no work can occur");
-            var removed=condenser.block();world.setBlock(removed.x,removed.y,removed.z,"Empty");
+            var removed=condenser.block();WorldAccess.set(world,removed.x,removed.y,removed.z,"Empty");
             require(!MachineWorkEffects.sync(world,condenser),"Presentation never recreates a removed machine");
             require(!MachineWorkEffects.sync(world,new MachineState(world.getName(),new Vector3i(4096,70,4096),"SM_Resonance_Condenser")),"Unloaded chunks are never loaded merely for animation/audio");
         }finally{
             for(UUID id:anomalyIds)machines.anomalies.remove(id);
-            for(var machine:created){MachineWorkEffects.stop(world,machine);world.setBlock(machine.x,machine.y,machine.z,"Empty");machines.removed(world,machine.block());}
+            for(var machine:created){MachineWorkEffects.stop(world,machine);WorldAccess.set(world,machine.x,machine.y,machine.z,"Empty");machines.removed(world,machine.block());}
         }
         System.out.println("NATIVE_MACHINE_WORK_VERIFICATION_PASSED: four native working block packets, quiet bounded ambient Vorbis loop, actual fuel/craft/condensation/rift work, no-power/full-output/pause/completion/removal/unload/reload stops, idempotent transitions, rotation and tall filler preservation.");
     }
-    private static boolean isWorking(World world,MachineState machine){return MachineWorkEffects.WORKING.equals(world.getBlockType(machine.x,machine.y,machine.z).getCurrentInteractionState());}
+    private static boolean isWorking(World world,MachineState machine){return MachineWorkEffects.WORKING.equals(WorldAccess.blockType(world,machine.x,machine.y,machine.z).getCurrentInteractionState());}
     private static void verifyPackets(){
         int hum=SoundEvent.getAssetMap().getIndex(MachineWorkEffects.CONDENSER_HUM);require(hum!=SoundEvent.EMPTY_ID,"Condenser hum resolves as a native sound event");
         for(String id:MachineWorkEffects.MACHINES){

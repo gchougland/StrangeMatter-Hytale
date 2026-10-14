@@ -1,12 +1,11 @@
 """Check material identity against the shipped discipline symbols and native UVs."""
 import colorsys
-import hashlib
 import json
 import unittest
 from collections import Counter
 import numpy as np
 from PIL import Image
-from build_discipline_minerals import COMMON, ROOT, ITEMS, KINDS, read, tiles
+from build_discipline_minerals import COMMON, ROOT, ITEMS, KINDS, read, tiles, geometry_digest
 from discipline_palette import DISCIPLINES
 from content_policy import descriptions, family_light
 import build_assets as art
@@ -71,7 +70,7 @@ class DisciplineMinerals(unittest.TestCase):
         for row in manifest['assets']:
             item=read(ITEMS/(row['item']+'.json'))
             model=COMMON/(item.get('Model') or item['BlockType']['CustomModel'])
-            self.assertEqual(hashlib.sha256(model.read_bytes()).hexdigest(),row['geometrySha256'],row['item'])
+            self.assertEqual(geometry_digest(model),row['geometrySha256'],row['item'])
 
 if __name__=='__main__':
     unittest.main()

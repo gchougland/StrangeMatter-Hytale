@@ -47,7 +47,7 @@ public final class NativeEnergyStorageVerification {
                 burner.energy=500;factory.changed(world,burner);machines.tick(world,.05);
                 require(burner.energy==480&&storage.energy==20&&charger.energy==0,"First tick receives through the back and cannot forward newly received power");
                 machines.tick(world,.05);require(burner.energy==460&&storage.energy==20&&charger.energy==20,"Second tick exports existing reserve through the front while input remains rate-limited");
-                require(storage.active&&"Working".equals(world.getBlockType(8,235,24).getCurrentInteractionState()),"Real power transfer activates the native storage presentation");
+                require(storage.active&&"Working".equals(WorldAccess.blockType(world,8,235,24).getCurrentInteractionState()),"Real power transfer activates the native storage presentation");
                 var page=ui(world,machines,factory,storage,player);
                 click(player,page,"#PortFRONT");int received=charger.energy;machines.tick(world,.05);
                 require(EnergyStoragePorts.mode(storage,EnergyStoragePorts.Face.FRONT)==EnergyStoragePorts.Mode.DISABLED&&charger.energy==received,"Live face control immediately invalidates cached front output routes");
@@ -61,7 +61,7 @@ public final class NativeEnergyStorageVerification {
                 persistence(world,machines,factory,storage,path,research);
                 // Rotate the same native block while retaining its saved face modes and reserve.
                 clearExcept(world,machines,factory,storage);storage.energy=100;storage.energyFaces=null;factory.changed(world,storage);
-                var rotation=RotationTuple.of(Rotation.Ninety,Rotation.None);var type=world.getBlockType(storage.x,storage.y,storage.z);
+                var rotation=RotationTuple.of(Rotation.Ninety,Rotation.None);var type=WorldAccess.blockType(world,storage.x,storage.y,storage.z);
                 WorldAccess.set(chunk,storage.x,storage.y,storage.z,BlockType.getAssetMap().getIndex(type.getId()),type,rotation.index(),0,NO_UPDATE_STATE|NO_SEND_PARTICLES|NO_UPDATE_NEIGHBOR_CONNECTIONS|FORCE_CHANGED);
                 var front=new Vector3i(0,0,1);rotation.applyRotationTo(front);
                 burner=place(world,machines,factory,"SM_Resonant_Burner",8-front.x*2,235,24-front.z*2,player);burner.energy=500;factory.changed(world,burner);

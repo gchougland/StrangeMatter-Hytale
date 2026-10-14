@@ -58,9 +58,9 @@ public final class NativeFixtureLightingVerification {
         var ordinary = new BlockSection(); ordinary.set(0, BlockType.getAssetMap().getIndex("Soil_Dirt"), 0, 0);
         require(!FixtureLightingRefresh.containsFixture(ordinary, ids), "Ordinary native terrain is excluded");
 
-        for (int i = 0; i < ids.length; i++) require(world.getBlockType(2 + i * 2, Y, 24).getId().equals("Empty"), "Test fixture space is empty");
+        for (int i = 0; i < ids.length; i++) require(WorldAccess.blockType(world,2 + i * 2, Y, 24).getId().equals("Empty"), "Test fixture space is empty");
         try {
-            for (int i = 0; i < ids.length; i++) world.setBlock(2 + i * 2, Y, 24, BlockType.getAssetMap().getAsset(ids[i]).getId());
+            for (int i = 0; i < ids.length; i++) WorldAccess.set(world,2 + i * 2, Y, 24, BlockType.getAssetMap().getAsset(ids[i]).getId());
             int sectionY = Y >> ChunkUtil.BITS;
             var source = WorldAccess.section(sourceChunk,sectionY*ChunkUtil.SIZE);
             var neighbor = WorldAccess.section(neighborChunk,sectionY*ChunkUtil.SIZE);
@@ -114,7 +114,7 @@ public final class NativeFixtureLightingVerification {
             require(world.getChunkStore().getLoadedChunksCount() == loadedBefore, "Neither load nor startup refresh loads extra chunks");
             verifySwitches(world,sourceChunk,ids);
         } finally {
-            for (int i = 0; i < ids.length; i++) world.setBlock(2 + i * 2, Y, 24, "Empty");
+            for (int i = 0; i < ids.length; i++) WorldAccess.set(world,2 + i * 2, Y, 24, "Empty");
         }
         verifyCrystalCaches(world, sourceChunk, neighborChunk);
         System.out.println("NATIVE_FIXTURE_LIGHTING_VERIFICATION_PASSED: disk RGB cache, 45 fixture/crystal state palettes, crystal-only old colored light refresh, native toggles/sounds, Off save and cache refresh, unchanged blocks/metadata/rotation/held lights, vertical and late-neighbor spill without chunk loads");
@@ -122,13 +122,13 @@ public final class NativeFixtureLightingVerification {
 
     private static void verifyCrystalCaches(World world, WorldChunk sourceChunk, WorldChunk neighborChunk) throws Exception {
         int y = 96, sample = ChunkUtil.indexBlock(2, y, 24);
-        require(world.getBlock(2, y, 24) == 0 && world.getBlock(6, y, 24) == 0, "Crystal cache fixture space is empty");
+        require(WorldAccess.block(world,2, y, 24) == 0 && WorldAccess.block(world,6, y, 24) == 0, "Crystal cache fixture space is empty");
         var crystal = BlockType.getAssetMap().getAsset("SM_Insight_Shard_Crystal");
         require(crystal != null && crystal.getLight().red == 1 && crystal.getLight().green == 5
                 && crystal.getLight().blue == 1 && crystal.getLight().radius == 5, "Insight crystal emits its current green #151 light");
         try {
             WorldAccess.set(sourceChunk, 2, y, 24, BlockType.getAssetMap().getIndex(crystal.getId()), crystal, 1, 0, 0);
-            world.setBlock(6, y, 24, "SM_Resonite_Chest");
+            WorldAccess.set(world,6, y, 24, "SM_Resonite_Chest");
             var contents = blockInventory(world, 6, y, 24);
             require(contents != null, "Nearby unlit chest has native saved block data");
             var specimen = new ItemStack("SM_Insight_Shard_Crystal", 3).withMetadata("CrystalPaletteFixture", Codec.STRING, "preserve exact custom data");
@@ -181,8 +181,8 @@ public final class NativeFixtureLightingVerification {
         } finally {
             var contents = blockInventory(world, 6, y, 24);
             if (contents != null) contents.getItemContainer().clear();
-            world.setBlock(2, y, 24, "Empty");
-            world.setBlock(6, y, 24, "Empty");
+            WorldAccess.set(world,2, y, 24, "Empty");
+            WorldAccess.set(world,6, y, 24, "Empty");
         }
     }
 
@@ -215,15 +215,15 @@ public final class NativeFixtureLightingVerification {
                 player.store().tick(.01f); // Publish the real listener position into native spatial audio.
                 int rotation=WorldAccess.rotation(sourceChunk,position.x,position.y,position.z);
                 invokeNativeUse(player,base,position);
-                require(world.getBlockType(position.x,position.y,position.z)==off,"Loaded default Use changes the actual block to Off: "+base.getId());
+                require(WorldAccess.blockType(world,position.x,position.y,position.z)==off,"Loaded default Use changes the actual block to Off: "+base.getId());
                 require(WorldAccess.rotation(sourceChunk,position.x,position.y,position.z)==rotation,"Off transition preserves placement rotation");
                 var held=new ItemStack(base.getId(),1);
                 player.hotbar().setItemStackForSlot((short)0,held,false);
                 require(BlockType.getAssetMap().getAsset(held.getItem().getBlockId()).getLight()!=null,"Held item retains native default light while placed copy is Off");
                 invokeNativeUse(player,off,position);
-                require(world.getBlockType(position.x,position.y,position.z)==on&&on.getLight().equals(base.getLight()),"Native Off Use restores exact original color and radius");
+                require(WorldAccess.blockType(world,position.x,position.y,position.z)==on&&on.getLight().equals(base.getLight()),"Native Off Use restores exact original color and radius");
                 invokeNativeUse(player,on,position);
-                require(world.getBlockType(position.x,position.y,position.z)==off,"Native On Use can switch off repeatedly");
+                require(WorldAccess.blockType(world,position.x,position.y,position.z)==off,"Native On Use can switch off repeatedly");
             }
             int sectionY=Y>>ChunkUtil.BITS;
             var section=WorldAccess.section(sourceChunk,sectionY*ChunkUtil.SIZE);
@@ -245,7 +245,7 @@ public final class NativeFixtureLightingVerification {
             require(FixtureLightingRefresh.refreshLoaded(world)==3,"Saved Off fixtures invalidate obsolete lit RGB caches");
             advanced(counter,section.getLocalChangeCounter(),"Off cache invalidation reaches native light propagation");
             require(Arrays.equals(before,blockState(section)),"Reload light repair never re-enables Off fixtures");
-            for(int i=0;i<ids.length;i++)require(world.getBlockType(2+i*2,Y,24).getLight()==null,"Every reloaded Off fixture remains dark");
+            for(int i=0;i<ids.length;i++)require(WorldAccess.blockType(world,2+i*2,Y,24).getLight()==null,"Every reloaded Off fixture remains dark");
             int ignite=com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex("SFX_Torch_Ignite");
             int extinguish=com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex("SFX_Torch_Off");
             require(player.packets().ofType(PlaySoundEvent3D.class).stream().filter(p->p.soundEventIndex==ignite||p.soundEventIndex==extinguish).count()==ids.length*3,"Native switch interactions emit exactly their configured short sound cues");

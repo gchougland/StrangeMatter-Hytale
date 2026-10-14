@@ -52,7 +52,7 @@ public final class NativePowerDiagnosticsVerification {
 
     public static void verify(World world,ResearchService research)throws Exception{
         world.debugAssertInTickingThread();
-        require(ChunkUtil.HEIGHT>Y+20,"Diagnostic fixture fits in the native world height");
+        require(WorldAccess.holds(world,Y+20),"Diagnostic fixture fits in the native world height");
         require(WorldAccess.loaded(world,ChunkUtil.indexChunk(0,0))!=null&&WorldAccess.loaded(world,ChunkUtil.indexChunk(1,0))!=null,
                 "Diagnostic fixture begins with both seam columns already ticking");
         Path path=Files.createTempDirectory("sm-native-power-diagnostic-");

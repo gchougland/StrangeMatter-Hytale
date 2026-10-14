@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.ui.gadget.GadgetHudService;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.protocol.ComponentUpdate;
@@ -75,7 +76,7 @@ public final class NativeHoverboardRiderVerification {
             rider.packets().packets.clear(); observer.packets().packets.clear();
             observerViewer.visible.remove(rider.ref()); observerViewer.sent.removeInt(rider.ref());
             var tools = new MobilityTools(hud, Files.createTempDirectory("sm-native-skin-safe-surf-"));
-            world.setBlock(20, 17, 20, "Rock_Stone");
+            WorldAccess.set(world,20, 17, 20, "Rock_Stone");
             try {
                 rider.hotbar().setItemStackForSlot((short) 0, new ItemStack("SM_Hoverboard", 1), false);
                 store.getComponent(rider.ref(), InventoryComponent.Hotbar.getComponentType()).setActiveSlot((byte) 0, rider.ref(), store);
@@ -147,7 +148,7 @@ public final class NativeHoverboardRiderVerification {
                 tools.tick(world, .05);
             } finally {
                 tools.cleanup(world);
-                world.setBlock(20, 17, 20, "Empty");
+                WorldAccess.set(world,20, 17, 20, "Empty");
             }
         }
         System.out.println("NATIVE_HOVERBOARD_RIDER_VERIFICATION_PASSED: real nonnull cosmetics, drained native EntityModel+EntitySkin trackers, no Model/Skin/ActiveAnimation resets, actual item-animation asset and PlayAnimation wire, self/late viewers, mounted transitions, native mount replay, save, fold and removal stop.");

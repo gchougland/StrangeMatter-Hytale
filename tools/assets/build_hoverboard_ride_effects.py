@@ -24,7 +24,8 @@ def emitter(texture,color,count,size,life,speed,opacity):
         'InitialVelocity':{'Speed':pair(*speed),'Yaw':pair(170,190),'Pitch':pair(-12,3)},
         'Particle':{'Texture':'Particles/StrangeMatter/'+texture+'.png',
             'FrameSize':{'Width':128,'Height':128},'ScaleRatioConstraint':'None','UVOption':'None',
-            'InitialAnimationFrame':{'Color':color,'Opacity':0,'Scale':{'X':pair(size[0]),'Y':pair(size[1])},'FrameIndex':pair(0)},
+            # Keyframe Opacity multiplies this frame, so an initial Opacity of 0 hid the particle for its whole life (2026-10).
+            'InitialAnimationFrame':{'Color':color,'Opacity':1,'Scale':{'X':pair(size[0]),'Y':pair(size[1])},'FrameIndex':pair(0)},
             'Animation':{
                 '0':{'Opacity':0,'Color':color,'Scale':{'X':pair(1),'Y':pair(1)}},
                 '14':{'Opacity':opacity},

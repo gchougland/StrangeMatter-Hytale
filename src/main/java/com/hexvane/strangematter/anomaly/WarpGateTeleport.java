@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.builtin.mounts.MountPlugin;
 import com.hypixel.hytale.builtin.mounts.MountedByComponent;
 import com.hypixel.hytale.builtin.mounts.NPCMountComponent;
@@ -98,7 +99,7 @@ final class WarpGateTeleport {
     }
 
     static boolean teleport(Store<EntityStore> store,Ref<EntityStore> ref,Vector3d destination){
-        if(destination==null||!destination.isFinite()||destination.y<0||destination.y>=ChunkUtil.HEIGHT||!eligible(store,ref))return false;
+        if(destination==null||!destination.isFinite()||destination.y<0||!WorldAccess.holds(store.getExternalData().getWorld(),destination.y)||!eligible(store,ref))return false;
         var transform=store.getComponent(ref,TransformComponent.getComponentType());
         var body=new Rotation3f(transform.getRotation());
         var head=store.getComponent(ref,HeadRotation.getComponentType());

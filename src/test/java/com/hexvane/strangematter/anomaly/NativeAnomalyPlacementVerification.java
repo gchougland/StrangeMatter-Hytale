@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 
 import com.google.gson.JsonParser;
@@ -43,7 +44,7 @@ public final class NativeAnomalyPlacementVerification {
             require(gate.y==221.75&&gate.placementLift==0&&coreAt(world,gate),"Warp gun exact impact plus one remains unchanged and is not raised twice");
             expected.put(gate.id,gate.position());
             var ceiling=service.spawnRaised(AnomalyType.GRAVITY,world,new Vector3d(44.5,319.5,16.5),false);
-            require(ceiling.y>=319.5&&ceiling.y<ChunkUtil.HEIGHT&&Double.isFinite(ceiling.y),"Ceiling placement stays in build height instead of failing after consuming a capsule");
+            require(ceiling.y>=319.5&&ceiling.y<WorldAccess.BUILD_HEIGHT&&Double.isFinite(ceiling.y),"Ceiling placement stays in build height instead of failing after consuming a capsule");
             expected.put(ceiling.id,ceiling.position());
             service.save();
             for(int i=0;i<3;i++){
@@ -109,10 +110,10 @@ public final class NativeAnomalyPlacementVerification {
     }
     private static void geology(WorldChunk chunk){
         for(int x=0;x<32;x++)for(int z=0;z<32;z++){
-            for(int y=201;y<ChunkUtil.HEIGHT;y++)set(chunk,x,y,z,"Empty");
+            for(int y=201;y<WorldAccess.BUILD_HEIGHT;y++)set(chunk,x,y,z,"Empty");
             set(chunk,x,200,z,"Soil_Dirt");for(int y=194;y<=199;y++)set(chunk,x,y,z,"Rock_Stone");
-            WorldAccess.column(chunk).updateHeight(x,z);
         }
+        GenerationColumn.loaded(chunk).updateHeights();
     }
     private static void set(WorldChunk chunk,int x,int y,int z,String id){int block=BlockType.getAssetMap().getIndex(id);require(block>=0,"Native placement asset "+id);WorldAccess.section(chunk,y).set(x,y,z,block,0,0);}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}

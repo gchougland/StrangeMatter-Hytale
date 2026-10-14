@@ -34,7 +34,7 @@ public final class LivePageVerification {
         TestPage page = new TestPage();
         // Reflection is confined to this test: a socket/player is unnecessary to reproduce
         // the native input gate, but its actual private outstanding counter must be nonzero.
-        var pageField = PageManager.class.getDeclaredField("customPage"); pageField.setAccessible(true); pageField.set(manager, page);
+        var pageField = PageManager.class.getDeclaredField("legacyCustomPage"); pageField.setAccessible(true); pageField.set(manager, page);
         var counterField = PageManager.class.getDeclaredField("customPageRequiredAcknowledgments"); counterField.setAccessible(true);
         AtomicInteger nativeOutstanding = (AtomicInteger) counterField.get(manager);
         var connection = new LivePageTransport.Connection();
@@ -54,7 +54,7 @@ public final class LivePageVerification {
         forged.pageNonce = com.google.gson.JsonParser.parseString(raw).getAsJsonObject().get(LivePageTransport.NONCE_KEY).getAsString();
         require(!lease.accepts(forged), "Even the correct nonce cannot bypass the bridge via native fallback");
         connection.sentPage(true); nativeOutstanding.incrementAndGet();
-        manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
+        manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
         require(page.inputs.isEmpty(), "Reproduces real PageManager silently dropping Data while ACK is pending");
         require(LivePageTransport.route(connection, raw), "Own nonce Data intercepted before the gate");
         require(page.inputs.isEmpty() && world.tasks.size() == 1, "Packet thread only queues work");
@@ -80,7 +80,7 @@ public final class LivePageVerification {
             for (int input = 0; input < 2; input++) {
                 String value = Integer.toString(expected++);
                 String click = raw.replace("COGNITION:symbol:0", value);
-                manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, click));
+                manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, click));
                 require(LivePageTransport.route(connection, click), "Every control uses the bridge");
             }
             if (pulse % 3 == 0) world.drain();
@@ -126,7 +126,7 @@ public final class LivePageVerification {
         connection.sentPage(true); nativeOutstanding.incrementAndGet();
         // The real World.onSetupPlayerJoining resets PageManager immediately before JoinWorld.
         // The transport observes that boundary; it never performs this engine reset itself.
-        manager.clearCustomPageAcknowledgements(); connection.worldChanged();
+        manager.clearLegacyCustomPageAcknowledgements(); connection.worldChanged();
         require(nativeOutstanding.get() == 0 && connection.ready(), "World transfer discards the obsolete observational ACK window");
         var transferred = new LivePageTransport.Lease(connection, world, current::get,
                 data -> page.handleDataEvent(null, null, data.value), clock::get);
@@ -170,13 +170,13 @@ public final class LivePageVerification {
         var manager=new PageManager();manager.init(player,null);
         var world=new WorldQueue();var received=new ArrayList<String>();
         try(var transport=new LivePageTransport()){
-            TestPage page=new TestPage();var pageField=PageManager.class.getDeclaredField("customPage");pageField.setAccessible(true);pageField.set(manager,page);
+            TestPage page=new TestPage();var pageField=PageManager.class.getDeclaredField("legacyCustomPage");pageField.setAccessible(true);pageField.set(manager,page);
             var lease=transport.register(player,world,()->manager.getCustomPage()==page,data->{
                 received.add(data.action+":"+data.value);
                 if(data.action.equals("close"))manager.setPage(null,null,Page.None);
             });
             UIEventBuilder events=new UIEventBuilder();lease.bind(events,"#InsertNote","insert","real-note-token");lease.bind(events,"#Close","close","");
-            manager.updateCustomPage(new CustomPage(TestPage.class.getName(),true,true,CustomPageLifetime.CanDismissOrCloseThroughInteraction,new UICommandBuilder().getCommands(),events.getEvents()));
+            manager.updateLegacyCustomPage(new CustomPage(TestPage.class.getName(),true,true,CustomPageLifetime.CanDismissOrCloseThroughInteraction,new UICommandBuilder().getCommands(),events.getEvents()));
             for(var binding:events.getEvents()){
                 var payload=com.google.gson.JsonParser.parseString(binding.data).getAsJsonObject();
                 payload.addProperty("Type","Activating");payload.addProperty("Button",0);
@@ -191,7 +191,7 @@ public final class LivePageVerification {
             require(manager.getCustomPage()==null&&socket.sent.stream().anyMatch(p->p instanceof SetPage),"Close actually dismisses the native page even with an outstanding frame ACK");
             for(int i=0;i<2;i++){
                 var ack=new CustomPageEvent(CustomPageEventType.Acknowledge,null);
-                require(!com.hypixel.hytale.server.core.io.adapter.PacketAdapters.__handleInbound(socket,ack),"Native acknowledgements are forwarded unchanged");manager.handleEvent(null,null,ack);
+                require(!com.hypixel.hytale.server.core.io.adapter.PacketAdapters.__handleInbound(socket,ack),"Native acknowledgements are forwarded unchanged");manager.handleLegacyCustomPageEvent(null,null,ack);
             }
             lease.close();
             TestPage nativePage = new TestPage(); pageField.set(manager, nativePage);
@@ -199,7 +199,7 @@ public final class LivePageVerification {
                     data -> received.add("fallback:" + data.action));
             nativePage.fallback = nativeLease::receiveFromNative;
             UIEventBuilder fallbackEvents = new UIEventBuilder(); nativeLease.bind(fallbackEvents, "#Begin", "begin", "");
-            manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, fallbackEvents.getEvents()[0].data));
+            manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, fallbackEvents.getEvents()[0].data));
             world.drain();
             require(received.getLast().equals("fallback:begin"), "Actual native PageManager raw callback still routes a validated control when an adapter forwards it");
             nativeLease.close(); pageField.set(manager, null);
@@ -212,7 +212,7 @@ public final class LivePageVerification {
                                                    RecordingGameHandler socket) throws Exception {
         var manager = new PageManager(); manager.init(player, null);
         var page = new TestPage();
-        var pageField = PageManager.class.getDeclaredField("customPage"); pageField.setAccessible(true); pageField.set(manager, page);
+        var pageField = PageManager.class.getDeclaredField("legacyCustomPage"); pageField.setAccessible(true); pageField.set(manager, page);
         var counterField = PageManager.class.getDeclaredField("customPageRequiredAcknowledgments"); counterField.setAccessible(true);
         var nativeCounter = (AtomicInteger) counterField.get(manager);
         var connectionField = LivePageTransport.Lease.class.getDeclaredField("connection"); connectionField.setAccessible(true);
@@ -226,10 +226,10 @@ public final class LivePageVerification {
             page.fallback = lease::receiveFromNative;
             probeField.set(lease, (java.util.function.Consumer<String>) raw -> {
                 probes.add(raw);
-                manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
+                manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
             });
             var events = new UIEventBuilder(); lease.bind(events, "#Begin", "begin", "");
-            manager.updateCustomPage(new CustomPage(TestPage.class.getName(), true, true,
+            manager.updateLegacyCustomPage(new CustomPage(TestPage.class.getName(), true, true,
                     page.getLifetime(), new UICommandBuilder().getCommands(), events.getEvents()));
             require(!lease.ready() && probes.size() == 1 && nativeCounter.get() == 1,
                     "First blocked frame probes the actual native Data gate without acknowledging it");
@@ -255,7 +255,7 @@ public final class LivePageVerification {
 
             // Reproduce the visual freeze: Hytale consumes the real ACK, but the observation
             // adapter misses it. No button press is needed to recover the next visual pulse.
-            manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Acknowledge, null));
+            manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Acknowledge, null));
             require(nativeCounter.get() == 0 && !connection.ready(), "Missed inbound observation reproduces the stale visual gate");
             clock.addAndGet(1_000_000_000L);
             require(lease.ready() && nativeCounter.get() == 0 && inputs.size() == 1 && world.tasks.isEmpty(),
@@ -264,14 +264,14 @@ public final class LivePageVerification {
             require(connection.reserve(), "Next visual frame reserves its transport slot");
             socket.skipOutboundAdapter = true;
             try {
-                manager.updateCustomPage(new CustomPage(TestPage.class.getName(), false, false,
+                manager.updateLegacyCustomPage(new CustomPage(TestPage.class.getName(), false, false,
                         page.getLifetime(), new UICommandBuilder().getCommands(), new UIEventBuilder().getEvents()));
             } finally { socket.skipOutboundAdapter = false; }
             clock.addAndGet(1_000_000_000L);
             require(!lease.ready() && nativeCounter.get() == 1, "Unobserved outbound frame still waits for its native ACK");
             var ack = new CustomPageEvent(CustomPageEventType.Acknowledge, null);
             require(!com.hypixel.hytale.server.core.io.adapter.PacketAdapters.__handleInbound(socket, ack), "Real ACK passes unchanged after omitted outbound observation");
-            manager.handleEvent(null, null, ack);
+            manager.handleLegacyCustomPageEvent(null, null, ack);
             require(!connection.ready() && nativeCounter.get() == 0, "Missed outbound observation reproduces the reserved-slot stall");
             clock.addAndGet(1_000_000_000L);
             require(lease.ready() && inputs.size() == 1, "Native proof also releases a stale reserved slot without inventing an ACK");
@@ -279,12 +279,12 @@ public final class LivePageVerification {
             // The repaired connection continues normal accounting. A late ACK from a genuinely
             // delayed frame remains owned by Hytale and must not underflow its counter.
             require(connection.reserve(), "Repaired connection permits the next ordinary frame");
-            manager.updateCustomPage(new CustomPage(TestPage.class.getName(), false, false,
+            manager.updateLegacyCustomPage(new CustomPage(TestPage.class.getName(), false, false,
                     page.getLifetime(), new UICommandBuilder().getCommands(), new UIEventBuilder().getEvents()));
             clock.addAndGet(1_000_000_000L);
             require(!lease.ready() && nativeCounter.get() == 1, "Recovery does not open subsequent unacknowledged frames");
             require(!com.hypixel.hytale.server.core.io.adapter.PacketAdapters.__handleInbound(socket, ack), "Delayed real ACK is never consumed by recovery");
-            manager.handleEvent(null, null, ack);
+            manager.handleLegacyCustomPageEvent(null, null, ack);
             require(lease.ready() && nativeCounter.get() == 0, "Delayed ACK drains naturally with no unexpected acknowledgement");
             lease.close(); int probeCount = probes.size();
             clock.addAndGet(1_000_000_000L); lease.receiveFromNative(copiedProbe);
@@ -295,15 +295,15 @@ public final class LivePageVerification {
                     data -> inputs.add(data.action), clock::get);
             replacement.fallback = nextLease::receiveFromNative;
             probeField.set(nextLease, (java.util.function.Consumer<String>) raw -> {
-                probes.add(raw); manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
+                probes.add(raw); manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Data, raw));
             });
-            manager.updateCustomPage(new CustomPage(TestPage.class.getName(), true, true,
+            manager.updateLegacyCustomPage(new CustomPage(TestPage.class.getName(), true, true,
                     replacement.getLifetime(), new UICommandBuilder().getCommands(), new UIEventBuilder().getEvents()));
             com.hypixel.hytale.server.core.io.adapter.PacketAdapters.__handleInbound(socket,
                     new CustomPageEvent(CustomPageEventType.Data, copiedProbe)); world.drain();
             require(!nextLease.ready() && nativeCounter.get() == 1 && inputs.size() == 1,
                     "Old page probe cannot authorize a replacement page or trigger gameplay");
-            manager.clearCustomPageAcknowledgements(); connection.worldChanged(); pageField.set(manager, null);
+            manager.clearLegacyCustomPageAcknowledgements(); connection.worldChanged(); pageField.set(manager, null);
             clock.addAndGet(1_000_000_000L); probeCount = probes.size();
             require(!nextLease.ready() && probes.size() == probeCount, "World epoch reset invalidates the old probe lease");
             require(socket.sent.stream().filter(p -> p instanceof CustomPage).map(p -> (CustomPage) p)
@@ -348,7 +348,7 @@ public final class LivePageVerification {
     }
     private static void ack(LivePageTransport.Connection connection, PageManager manager) {
         connection.acknowledged();
-        manager.handleEvent(null, null, new CustomPageEvent(CustomPageEventType.Acknowledge, null));
+        manager.handleLegacyCustomPageEvent(null, null, new CustomPageEvent(CustomPageEventType.Acknowledge, null));
     }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

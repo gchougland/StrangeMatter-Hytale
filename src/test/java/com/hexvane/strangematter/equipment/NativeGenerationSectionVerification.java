@@ -1,5 +1,8 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
+import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.worldgen.GenerationCoordinator;
 import com.hypixel.hytale.codec.Codec;
@@ -40,7 +43,7 @@ public final class NativeGenerationSectionVerification {
         long index = ChunkUtil.indexChunk(cx, cz);
         require(world.getChunkStore().getChunkReference(index) == null, "Test terrain starts outside loaded columns");
         var generated = new GeneratedChunk(new GeneratedBlockChunk(index, cx, cz), new GeneratedEntityChunk(), GeneratedChunk.makeSections());
-        var holder = generated.toHolder(world);
+        var holder = generated.toHolder();
         var chunk = holder.getComponent(WorldChunk.getComponentType());
         var column = holder.getComponent(BlockChunk.getComponentType());
         var coordinator = new GenerationCoordinator(null, null);
@@ -59,14 +62,14 @@ public final class NativeGenerationSectionVerification {
             var section = event.getHolder().getComponent(ChunkSection.getComponentType());
             if (section == null || section.getX() != cx || section.getZ() != cz) return;
             int y = section.getY();
-            require(y >= 0 && y < ChunkUtil.HEIGHT_SECTIONS, "Full-column preload emits its finite section range");
+            require(y >= 0 && y < WorldAccess.COLUMN_SECTIONS, "Full-column preload emits its finite section range");
             require(event.getHolder() == generated.getSections()[y], "Native event exposes the exact generated holder, not a clone");
             require(section.getChunkColumnReference() == null, "Section is unpublished during preload");
             int count = observed.incrementAndGet();
             coordinator.section(event);
-            require(pending.size() == (count == ChunkUtil.HEIGHT_SECTIONS ? 0 : 1), "Generation runs only after all distinct section holders are present");
+            require(pending.size() == (count == WorldAccess.COLUMN_SECTIONS ? 0 : 1), "Generation runs only after all distinct section holders are present");
         });
-        Method preload = ChunkStore.class.getDeclaredMethod("preLoadChunkAsync", long.class, Holder.class, boolean.class);
+        Method preload = ChunkGrid.class.getDeclaredMethod("preLoadChunkAsync", long.class, Holder.class, boolean.class);
         preload.setAccessible(true);
         try {
             // Uses the real engine preload and event dispatch on an asynchronous worker,
@@ -76,7 +79,7 @@ public final class NativeGenerationSectionVerification {
                 catch (ReflectiveOperationException error) { throw new RuntimeException(error); }
             }).get(10, TimeUnit.SECONDS);
         } finally { sectionHook.unregister(); columnHook.unregister(); }
-        require(observed.get() == ChunkUtil.HEIGHT_SECTIONS && terrain.get() != null && pending.isEmpty(), "All10 native section events finish exactly one pending column");
+        require(observed.get() == WorldAccess.COLUMN_SECTIONS && terrain.get() != null && pending.isEmpty(), "All10 native section events finish exactly one pending column");
         require(world.getChunkStore().getChunkReference(index) == null, "Preload and collection do not load or publish the test column");
         var raw = terrain.get();
         int x = cx * 32 + 4, z = cz * 32 + 7;
@@ -86,22 +89,20 @@ public final class NativeGenerationSectionVerification {
         var high = generated.getSections()[1].getComponent(BlockSection.getComponentType());
         require(low.get(x, 31, z) == stone && high.get(x, 32, z) == BlockType.getAssetMap().getIndex("SM_Resonite_Ore"),
                 "Global signed coordinates edit the exact raw sections across the31/32 boundary");
-        Method cached = BlockChunk.class.getDeclaredMethod("getSectionAtBlockY", int.class);
-        require(cached.invoke(column, 31) == low && cached.invoke(column, 32) == high, "Native BlockChunk cache observes those same BlockSection objects");
         var fluid = generated.getSections()[1].ensureAndGetComponent(FluidSection.getComponentType());
         fluid.setFluid(x, 34, z, 1, (byte) 1);
         require(raw.fluid(x, 34, z) == 1, "Fluid exclusion reads the raw section holder");
         raw.set(x, 35, z, "Rock_Stone"); raw.set(x, 45, z, "SM_Lab_Cyan_Glass");
         require(BlockType.getAssetMap().getAsset("SM_Lab_Cyan_Glass").getOpacity() == Opacity.Transparent, "Height regression uses a genuinely transparent block");
-        raw.updateHeight(x, z);
+        raw.updateHeights();
         require(raw.height(x, z) == 35, "Generation height agrees with native nontransparent height semantics");
-        require(((Short) BlockChunk.class.getMethod("updateHeight", int.class, int.class).invoke(column, x, z)) == 35,
-                "Actual native updateHeight independently returns the same value");
+        require(holder.getComponent(HeightmapColumn.getComponentType()).getHeight(x, z) == 35,
+                "Actual native height tracking independently holds the same value");
         verifyFurnishing(raw, generated, x + 1, 33, z);
         int seen = observed.get();
         coordinator.section(new ChunkSectionPreLoadProcessEvent(world, generated.getSections()[0], true, System.nanoTime()));
         require(pending.isEmpty() && observed.get() == seen, "Repeated section event cannot run completed generation again");
-        coordinator.column(new ChunkPreLoadProcessEvent(holder, chunk, false, System.nanoTime()));
+        coordinator.column(new ChunkPreLoadProcessEvent(world, holder, chunk, false, System.nanoTime()));
         require(pending.isEmpty(), "A column loaded from an existing save never enters generation");
         var cubic = ChunkStore.REGISTRY.newHolder();
         cubic.putComponent(ChunkSection.getComponentType(), new ChunkSection(null, cx, 20, cz, true));

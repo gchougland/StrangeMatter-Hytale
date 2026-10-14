@@ -42,7 +42,7 @@ public final class NativeChargingWorldVerification {
                 int sourceCharge=GadgetEnergy.charge(source.charging.getItemStack((short)0)),targetCharge=GadgetEnergy.charge(target.charging.getItemStack((short)0));
                 require(sourceCharge==10&&targetCharge==40,"Burner dock takes its bounded allowance before the charging station's faster transfer");
                 require(burner.energy+charger.energy+sourceCharge+targetCharge==100+machines.config.burnerGeneration,"Generator, native docks and conduit network conserve all initial and generated RE");
-                require(charger.active&&"Working".equals(world.getBlockType(6,240,10).getCurrentInteractionState()),"Charging work owns the native Working animation and audio state");
+                require(charger.active&&"Working".equals(WorldAccess.blockType(world,6,240,10).getCurrentInteractionState()),"Charging work owns the native Working animation and audio state");
                 var ports=factory.ports(world,targetPos);require(ports.size()==1&&ports.getFirst().section().equals("charging")&&ports.getFirst().acceptsInsert().test(scanner)&&!ports.getFirst().acceptsExtract().test(gun),"Charger exposes only its depleted-in, full-out tube dock");
                 require(ports.getFirst().acceptsExtract().test(GadgetEnergy.withCharge(gun,GadgetEnergy.capacity(gun))),"Fully charged gadgets become extractable through the same native port");
                 require(factory.ports(world,sourcePos).stream().noneMatch(p->p.inventory()==source.charging),"Burner gadget dock remains manual-only");

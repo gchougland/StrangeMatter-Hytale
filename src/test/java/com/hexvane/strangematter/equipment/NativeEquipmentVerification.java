@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.anomaly.*;
 import com.hexvane.strangematter.machine.MachineService;
 import com.hexvane.strangematter.research.ResearchService;
@@ -68,16 +69,16 @@ public final class NativeEquipmentVerification {
         mount.setOwnerPlayerRef(null);store.removeEntity(board,RemoveReason.REMOVE);
 
         var miningCells=EquipmentService.hammerCells(new org.joml.Vector3i(25,12,25),1,-1,1,1);
-        for(var pos:miningCells)world.setBlock(pos.x,pos.y,pos.z,"Rock_Stone");
+        for(var pos:miningCells)WorldAccess.set(world,pos.x,pos.y,pos.z,"Rock_Stone");
         var thorium=com.hypixel.hytale.server.core.asset.type.item.config.Item.getAssetMap().getAsset("Tool_Pickaxe_Thorium");
         require(thorium!=null&&thorium.getTool()!=null,"Thorium pickaxe mining profile loaded");
         var hammer=new ItemStack("SM_Graviton_Hammer",1);
         int first=com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils.performBlockDamage(null,null,miningCells,new org.joml.Vector3i(25,12,25),hammer,thorium.getTool(),null,false,1f,0,false,false,store,world.getChunkStore().getStore());
-        require(first==0&&miningCells.stream().allMatch(p->"Rock_Stone".equals(world.getBlockType(p.x,p.y,p.z).getId())),"First Thorium-strength area hit damages all nine stones without instant breaking");
+        require(first==0&&miningCells.stream().allMatch(p->"Rock_Stone".equals(WorldAccess.blockType(world,p.x,p.y,p.z).getId())),"First Thorium-strength area hit damages all nine stones without instant breaking");
         int secondHit=com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils.performBlockDamage(null,null,miningCells,new org.joml.Vector3i(25,12,25),hammer,thorium.getTool(),null,false,1f,0,false,false,store,world.getChunkStore().getStore());
         require(secondHit==9,"Second normal native hit completes all nine damaged stones");
 
-        for(var pos:miningCells)world.setBlock(pos.x,pos.y,pos.z,"Rock_Stone");
+        for(var pos:miningCells)WorldAccess.set(world,pos.x,pos.y,pos.z,"Rock_Stone");
         int chargedHit=com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils.performBlockDamage(null,null,miningCells,new org.joml.Vector3i(25,12,25),hammer,thorium.getTool(),null,false,EquipmentService.hammerDamageScale("hammer1"),0,false,false,store,world.getChunkStore().getStore());
         require(chargedHit==9&&EquipmentService.hammerDamageScale("hammer0")==1&&EquipmentService.hammerDamageScale("hammer2")==3&&EquipmentService.hammerDamageScale("hammer3")==4,"Charged area damage breaks nine stones in one native hit while primary remains unchanged");
         var attacker=NPCPlugin.get().spawnNPC(store,"Cow",null,new Vector3d(25,32,25),new Rotation3f()).first();
@@ -126,16 +127,16 @@ public final class NativeEquipmentVerification {
         flight.inventorySave.get(10,java.util.concurrent.TimeUnit.SECONDS);
         var savedPlayer=com.hypixel.hytale.server.core.universe.Universe.get().getPlayerStorage().load(owner.getUuid()).get(10,java.util.concurrent.TimeUnit.SECONDS);
         require(ItemStack.isEmpty(savedPlayer.getComponent(com.hypixel.hytale.server.core.inventory.InventoryComponent.Hotbar.getComponentType()).getInventory().getItemStack((short)0)),"Actual player file acknowledges consumed capsule before release");
-        for(int y=5;y<=21;y++)world.setBlock(21,y,23,"Rock_Stone");
+        for(int y=5;y<=21;y++)WorldAccess.set(world,21,y,23,"Rock_Stone");
         var start=new Vector3d(flight.position);projectiles.tick(world,.01);
         require(flight.visual!=null&&flight.visual.isValid()&&store.getComponent(flight.visual,com.hypixel.hytale.server.core.modules.entity.component.ModelComponent.getComponentType())!=null,"Capsule creates a visible networked model before impact");
         require(flight.position.z>start.z&&anomalies.get(field.id).orElseThrow().contained,"Thrown model follows its ballistic path while original anomaly remains contained");
         for(int i=0;i<20&&projectiles.inFlight(token);i++)projectiles.tick(world,.05);
         require(!projectiles.inFlight(token)&&!anomalies.get(field.id).orElseThrow().contained,"Acknowledged throw moves, hits a native block and releases the original identity");
         require(!projectiles.validCapsule(capsule,false),"Impact retires the old nonce, rejecting replay");
-        world.setBlock(21,18,21,"Rock_Stone");
+        WorldAccess.set(world,21,18,21,"Rock_Stone");
         require(LaboratoryProjectiles.throwOrigin(world,new Vector3d(21.5,18.5,20.9),new Vector3d(0,0,1)).z<21,"Capsule hand offset cannot skip a point-blank wall");
-        world.setBlock(21,18,21,"Empty");
+        WorldAccess.set(world,21,18,21,"Empty");
 
         var second=anomalies.capture(field.id).orElseThrow();var creative=new ItemStack(second.itemId(),1).withMetadata("SMAnomaly",Codec.STRING,second.token());
         inventory.setItemStackForSlot((short)0,creative,false);

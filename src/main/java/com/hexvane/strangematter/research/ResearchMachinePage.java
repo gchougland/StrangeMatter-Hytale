@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.research;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import org.joml.Vector3i;
@@ -266,7 +267,7 @@ public final class ResearchMachinePage extends InteractiveCustomUIPage<ResearchP
     private boolean validMachine(Ref<EntityStore> ref, Store<EntityStore> store) {
         if (researchGeneration != service.generation(playerRef.getUuid())) return false;
         var world = store.getExternalData().getWorld();
-        var block = world.getBlockType(position.x, position.y, position.z);
+        var block = WorldAccess.blockType(world, position.x, position.y, position.z);
         if (!"SM_Research_Machine".equals(com.hexvane.strangematter.machine.MachineService.baseId(block))) return false;
         if(noteInventory!=null&&!ResearchDeskInventory.current(world,position,noteInventory))return false;
         var transform = store.getComponent(ref, TransformComponent.getComponentType());

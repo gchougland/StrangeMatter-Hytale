@@ -18,6 +18,7 @@ public final class GameplayVerification {
     }
     private static void verify() throws Exception {
         PluginDataPathsVerification.main(new String[0]);
+        com.hexvane.strangematter.equipment.WorldShutdownVerification.main(new String[0]);
         EnergyBalanceVerification.verify();
         com.hexvane.strangematter.diagnostics.WorldStallDiagnosticsVerification.verify();
         network(); recipes();

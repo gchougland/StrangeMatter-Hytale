@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.StackData;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.component.*;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -35,7 +36,7 @@ final class NativeGraviticChestVerification {
     }
     private static void verifyClearance(World world){
         var store=world.getEntityStore().getStore();var source=new Vector3d(23.5,184.5,23.5);
-        for(var offset:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})world.setBlock(23+offset[0],184,23+offset[1],"Rock_Stone");
+        for(var offset:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})WorldAccess.set(world,23+offset[0],184,23+offset[1],"Rock_Stone");
         var position=new Vector3d(source);var goal=new Vector3d(26.5,187.5,26.5);
         for(int tick=0;tick<18;tick++){
             var delta=new Vector3d(goal).sub(position);if(delta.length()>.6)delta.normalize(.6);
@@ -43,10 +44,10 @@ final class NativeGraviticChestVerification {
             require(position.y>=185.49||Math.abs(position.x-23.5)<.02&&Math.abs(position.z-23.5)<.02,"Extraction never enters surrounding solid cubes: "+position);
         }
         require(position.distance(goal)<.1,"A four-side surrounded block rises and follows diagonal aim without manual sideways adjustment: "+position);
-        world.setBlock(23,185,23,"Rock_Stone");position.set(source);
+        WorldAccess.set(world,23,185,23,"Rock_Stone");position.set(source);
         for(int tick=0;tick<20;tick++)position=AdvancedGadgetTargeting.carryMove(store,GraviticBlockJournal.BOX,position,new Vector3d(.4,.4,.4));
         require(position.distance(source)<.03,"A sealed ceiling and four sides cannot be tunneled through: "+position);
-        world.setBlock(23,185,23,"Empty");for(var offset:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})world.setBlock(23+offset[0],184,23+offset[1],"Empty");
+        WorldAccess.set(world,23,185,23,"Empty");for(var offset:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})WorldAccess.set(world,23+offset[0],184,23+offset[1],"Empty");
     }
     private static void verifyChest(World world,NativePlayerFixture player,boolean joined)throws Exception{
         var source=new Vector3i(joined?32:23,184,23);int rotation=joined?0:RotationTuple.of(Rotation.Ninety,Rotation.None).index();
@@ -56,11 +57,11 @@ final class NativeGraviticChestVerification {
             expected=new ArrayList<>(fill(world,first,100));expected.addAll(fill(world,source,200));
             var ref=world.getChunkStore().getChunkSectionReferenceAtBlock(source.x,source.y,source.z);
             ConnectedBlocksUtil.setConnectedBlockAndNotifyNeighbors(world.getChunkStore(),BlockType.getAssetMap().getIndex("SM_Resonite_Chest"),RotationTuple.NONE,new Vector3i(0,1,0),source,ref,ref.getStore().getComponent(ref,BlockSection.getComponentType()));
-            require(world.getBlockType(source.x,source.y,source.z).getId().equals("SM_Resonite_Chest_Large"),"Fixture really joins native chest inventories across two loaded columns");
+            require(WorldAccess.blockType(world,source.x,source.y,source.z).getId().equals("SM_Resonite_Chest_Large"),"Fixture really joins native chest inventories across two loaded columns");
             expected=snapshotContents(world,source);require(expected.size()==36,"Joined native chest retains both eighteen-slot containers");
         }else{place(world,source,"SM_Resonite_Chest",rotation);expected=fill(world,source,0);}
         var original=GraviticChestTransport.container(world,source);var oldInventory=original.getItemContainer();
-        var window=new ContainerBlockWindow(source.x,source.y,source.z,rotation,world.getBlockType(source.x,source.y,source.z),oldInventory);
+        var window=new ContainerBlockWindow(source.x,source.y,source.z,rotation,WorldAccess.blockType(world,source.x,source.y,source.z),oldInventory);
         require(player.player().getWindowManager().openWindow(player.ref(),window,player.store())!=null,"Native chest window opens before pickup");original.getWindows().put(player.owner().getUuid(),window);int oldWindow=window.getId();
         var directory=Files.createTempDirectory("sm-native-chest-");var gate=new AtomicReference<>(new CompletableFuture<Void>());var journal=new GraviticBlockJournal(directory,w->gate.get());
         var contact=joined?new Vector3i(source).add(-1,0,0):source;
@@ -68,7 +69,7 @@ final class NativeGraviticChestVerification {
         require(GraviticBlockJournal.eligible(world,contact),"Native chest is capturable through its actual aimed filler cell");
         var id=journal.begin(world,player.owner().getUuid(),contact);require(id!=null,"Chest payload is durably journaled before native intact removal");
         var receipt=journal.receipt(id);require(receipt.source().pos().equals(source)&&receipt.rotation()==rotation,"Resolved native origin and rotation persist");
-        for(var cell:receipt.cells(receipt.source()))require(world.getBlock(cell.x(),cell.y(),cell.z())==0&&journal.reserved(world,cell.pos()),"Every chest footprint cell is removed and temporarily reserved");
+        for(var cell:receipt.cells(receipt.source()))require(WorldAccess.block(world,cell.x(),cell.y(),cell.z())==0&&journal.reserved(world,cell.pos()),"Every chest footprint cell is removed and temporarily reserved");
         require(oldInventory.isEmpty()&&player.player().getWindowManager().getWindow(oldWindow)==null&&original.getWindows().isEmpty(),"Native pickup closes windows and invalidates the stale inventory object");
         var decoded=GraviticChestTransport.decode(receipt.chest());assertContents(decoded.getComponent(ItemContainerBlock.getComponentType()),expected,"Native extended BSON receipt");
         var visual=journal.visual(world,id);require(visual!=null&&visual.isValid(),"Chest uses the native block visual");
@@ -76,10 +77,10 @@ final class NativeGraviticChestVerification {
         gate.get().complete(null);journal.tick(world);require(journal.ready(id),"Chest moves only after source deletion checkpoint");
         // Fill every automatic placement candidate and the return address: retain ownership.
         var target=new Vector3d(27.5,184.5,18.5);var obstructed=GraviticBlockJournal.destinations(target);
-        for(var cell:obstructed)world.setBlock(cell.x(),cell.y(),cell.z(),"Rock_Stone");world.setBlock(source.x,source.y,source.z,"Wood_Hardwood_Planks");
+        for(var cell:obstructed)WorldAccess.set(world,cell.x(),cell.y(),cell.z(),"Rock_Stone");WorldAccess.set(world,source.x,source.y,source.z,"Wood_Hardwood_Planks");
         require(!journal.place(world,id,player.ref(),target)&&journal.ready(id),"Occupied destinations and occupied source retain the full receipt");
-        require("Wood_Hardwood_Planks".equals(world.getBlockType(source.x,source.y,source.z).getId()),"Occupied return address is never overwritten");
-        for(var cell:obstructed)world.setBlock(cell.x(),cell.y(),cell.z(),"Empty");world.setBlock(source.x,source.y,source.z,"Empty");
+        require("Wood_Hardwood_Planks".equals(WorldAccess.blockType(world,source.x,source.y,source.z).getId()),"Occupied return address is never overwritten");
+        for(var cell:obstructed)WorldAccess.set(world,cell.x(),cell.y(),cell.z(),"Empty");WorldAccess.set(world,source.x,source.y,source.z,"Empty");
         gate.set(new CompletableFuture<>());require(journal.place(world,id,player.ref(),target),"Authorized clear destination receives intact chest");
         var destination=journal.receipt(id).destination();assertContents(GraviticChestTransport.container(world,destination.pos()),expected,"Placed chest");
         require(GraviticChestMarker.locked(world,destination.pos()),"Destination carries persisted uncommitted ownership marker");
@@ -98,14 +99,14 @@ final class NativeGraviticChestVerification {
         }
         var recovered=new GraviticBlockJournal(directory,w->gate.get());recovered.tick(world);
         assertContents(GraviticChestTransport.container(world,destination.pos()),expected,"Unacknowledged destination recovery");
-        for(var p:receipt.cells(destination))require(destination.pos().equals(GraviticBlockJournal.origin(world,p.pos()))&&world.getBlock(p.x(),p.y(),p.z())!=0,"Recovery reconstructs every owned footprint fragment before retirement");
+        for(var p:receipt.cells(destination))require(destination.pos().equals(GraviticBlockJournal.origin(world,p.pos()))&&WorldAccess.block(world,p.x(),p.y(),p.z())!=0,"Recovery reconstructs every owned footprint fragment before retirement");
         gate.get().complete(null);recovered.tick(world);require(recovered.receipt(id)==null&&!GraviticChestMarker.locked(world,destination.pos()),"Only acknowledged destination and retired receipt unlock the native chest");
         verifyTubeQuarantine(world,destination.pos(),false);
         var restored=GraviticChestTransport.container(world,destination.pos());assertContents(restored,expected,"Committed native chest");
         require(restored.getItemContainer().removeItemStackFromSlot((short)0).succeeded(),"Committed inventory permits ordinary extraction");
         new GraviticBlockJournal(directory,w->CompletableFuture.completedFuture(null)).tick(world);
         require(ItemStack.isEmpty(restored.getItemContainer().getItemStack((short)0)),"Restart after retirement never replays already-extracted contents");
-        restored.getItemContainer().clear();world.setBlock(destination.x(),destination.y(),destination.z(),"Empty");player.store().removeEntity(visual,RemoveReason.REMOVE);
+        restored.getItemContainer().clear();WorldAccess.set(world,destination.x(),destination.y(),destination.z(),"Empty");player.store().removeEntity(visual,RemoveReason.REMOVE);
     }
     private static void verifyReplayBoundaries(World world,NativePlayerFixture player)throws Exception{
         var source=new Vector3i(23,184,23);place(world,source,"SM_Resonite_Chest",0);var expected=fill(world,source,500);String payload=GraviticChestTransport.encode(GraviticChestTransport.snapshot(world,source));
@@ -117,12 +118,12 @@ final class NativeGraviticChestVerification {
         write(directory,receipt);GraviticChestTransport.container(world,source).getItemContainer().clear();
         journal=new GraviticBlockJournal(directory,w->CompletableFuture.completedFuture(null));journal.tick(world);journal.tick(world);
         require(journal.receipt(receipt.id())!=null&&GraviticChestTransport.container(world,source).getItemContainer().isEmpty(),"A different empty same-model chest cannot receive a replayed inventory");
-        world.setBlock(source.x,source.y,source.z,"Empty");journal.tick(world);journal.tick(world);assertContents(GraviticChestTransport.container(world,source),expected,"Deferred recovery after conflicting chest removed");
-        GraviticChestTransport.container(world,source).getItemContainer().clear();world.setBlock(source.x,source.y,source.z,"Empty");
+        WorldAccess.set(world,source.x,source.y,source.z,"Empty");journal.tick(world);journal.tick(world);assertContents(GraviticChestTransport.container(world,source),expected,"Deferred recovery after conflicting chest removed");
+        GraviticChestTransport.container(world,source).getItemContainer().clear();WorldAccess.set(world,source.x,source.y,source.z,"Empty");
     }
     private static void write(Path directory,GraviticBlockJournal.Receipt receipt)throws Exception{Files.writeString(directory.resolve("gravitic-blocks.json"),new com.google.gson.Gson().toJson(new GraviticBlockJournal.Saved(2,UUID.randomUUID(),List.of(receipt))));}
     private static void reload(World world,Vector3i p){
-        String data=GraviticChestTransport.encode(GraviticChestTransport.snapshot(world,p));var type=world.getBlockType(p.x,p.y,p.z);var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));int rotation=WorldAccess.rotation(chunk,p.x,p.y,p.z);
+        String data=GraviticChestTransport.encode(GraviticChestTransport.snapshot(world,p));var type=WorldAccess.blockType(world,p.x,p.y,p.z);var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));int rotation=WorldAccess.rotation(chunk,p.x,p.y,p.z);
         require(GraviticChestTransport.detach(world,p),"Native chest can unload intact for persistence fixture");
         var ref=world.getChunkStore().getChunkSectionReferenceAtBlock(p.x,p.y,p.z);var store=world.getChunkStore().getStore();
         com.hypixel.hytale.server.core.modules.block.BlockEntity.setBlockEntity(store,ref,store.getComponent(ref,BlockComponentSection.getComponentType()),p.x,p.y,p.z,type,rotation,GraviticChestTransport.decode(data));
@@ -136,7 +137,7 @@ final class NativeGraviticChestVerification {
         }return expected;
     }
     private static List<ItemStack> snapshotContents(World world,Vector3i p){var container=GraviticChestTransport.container(world,p).getItemContainer();var out=new ArrayList<ItemStack>();for(short slot=0;slot<container.getCapacity();slot++)out.add(container.getItemStack(slot));return out;}
-    private static void assertContents(ItemContainerBlock component,List<ItemStack> expected,String message){require(component!=null&&component.getItemContainer().getCapacity()==expected.size(),message+" capacity");for(short slot=0;slot<expected.size();slot++){var item=component.getItemContainer().getItemStack(slot);require(Objects.equals(item,expected.get(slot)),message+" exact stack/metadata at slot "+slot);require(item.getMetadata().getDocument("GraviticFixture").get("smallLong").isInt64(),message+" preserves BSON int64 type");}}
+    private static void assertContents(ItemContainerBlock component,List<ItemStack> expected,String message){require(component!=null&&component.getItemContainer().getCapacity()==expected.size(),message+" capacity");for(short slot=0;slot<expected.size();slot++){var item=component.getItemContainer().getItemStack(slot);require(Objects.equals(item,expected.get(slot)),message+" exact stack/metadata at slot "+slot);require(StackData.metadata(item).getDocument("GraviticFixture").get("smallLong").isInt64(),message+" preserves BSON int64 type");}}
     private static void place(World world,Vector3i p,String id,int rotation){var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));require(chunk!=null,"Chest fixture column is loaded");WorldAccess.set(chunk,p.x,p.y,p.z,BlockType.getAssetMap().getIndex(id),BlockType.getAssetMap().getAsset(id),rotation,0,0);}
     private static void verifyTubeQuarantine(World world,Vector3i p,boolean locked)throws Exception{
         // Invoke the actual endpoint resolver rather than duplicating its lock predicate.
@@ -145,6 +146,6 @@ final class NativeGraviticChestVerification {
         var all=type.getDeclaredMethod("all",World.class,position,boolean.class);all.setAccessible(true);var resolved=(List<?>)all.invoke(endpoints,world,positionCtor.newInstance(p.x,p.y,p.z),true);
         require(locked?resolved.isEmpty():!resolved.isEmpty(),"Actual tube endpoint resolver respects the durable chest lock");
     }
-    private static void clear(World world){for(int x=20;x<=34;x++)for(int z=16;z<=27;z++)for(int y=183;y<=189;y++)world.setBlock(x,y,z,"Empty");}
+    private static void clear(World world){for(int x=20;x<=34;x++)for(int z=16;z<=27;z++)for(int y=183;y<=189;y++)WorldAccess.set(world,x,y,z,"Empty");}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

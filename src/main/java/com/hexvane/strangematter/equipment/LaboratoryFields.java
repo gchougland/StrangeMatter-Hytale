@@ -50,11 +50,11 @@ final class LaboratoryFields {
     synchronized void temporal(World world,Vector3i center){
         for(var offset:temporalOffsets(random)){
             var pos=new Vector3i(center).add(offset);
-            if(pos.y<0||pos.y>=ChunkUtil.HEIGHT||WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)continue;
-            var block=world.getBlockType(pos.x,pos.y,pos.z);
+            if(!WorldAccess.present(world,pos.x,pos.y,pos.z))continue;
+            var block=WorldAccess.blockType(world,pos.x,pos.y,pos.z);
             if(block==null||block.getMaterial()!=BlockMaterial.Empty||block.getId().equals("SM_Time_Dilation_Block"))continue;
-            world.setBlock(pos.x,pos.y,pos.z,"SM_Time_Dilation_Block");
-            var placed=world.getBlockType(pos.x,pos.y,pos.z);
+            WorldAccess.set(world,pos.x,pos.y,pos.z,"SM_Time_Dilation_Block");
+            var placed=WorldAccess.blockType(world,pos.x,pos.y,pos.z);
             if(placed!=null&&placed.getId().equals("SM_Time_Dilation_Block")){
                 var state=machines.register(world,pos,placed.getId());state.age=0;state.progress=200+random.nextInt(401);
             }
@@ -81,7 +81,7 @@ final class LaboratoryFields {
                 case "SM_Time_Dilation_Block"->{
                     if(m.progress<=0)m.progress=200+random.nextInt(401);
                     m.age+=elapsedTicks;temporalChanged=true;
-                    if(m.age>=m.progress){world.setBlock(m.x,m.y,m.z,"Empty");machines.removed(world,m.block());}
+                    if(m.age>=m.progress){WorldAccess.set(world,m.x,m.y,m.z,"Empty");machines.removed(world,m.block());}
                     else {
                         for(var ref:EquipmentQueries.inBox(store,new Vector3d(m.x,m.y,m.z),new Vector3d(m.x+1,m.y+1,m.z+1),true))slowed.add(ref);
                         if(visual&&((m.x+m.y+m.z)&3)==0)GadgetEffects.particle(world,"SM_Temporal_Field",m.center());
@@ -106,7 +106,7 @@ final class LaboratoryFields {
     private static final Box BEAM_PROBE = new Box(-.001,0,-.001,.001,.001,.001);
     private void lift(World world,MachineState m,boolean visual,double dt){
         var store=world.getEntityStore().getStore();
-        double maxFeet=Math.min(ChunkUtil.HEIGHT-1,(double)m.y+machines.config.levitationHeight);
+        double maxFeet=Math.min(WorldAccess.BUILD_HEIGHT-1,(double)m.y+machines.config.levitationHeight);
         double shaftTop=liftShaftTop(store,m,maxFeet);
         if(shaftTop<=m.y+.2)return;
         var bottom=new Vector3d(m.x,m.y+.15,m.z);var top=new Vector3d(m.x+1,shaftTop,m.z+1);
@@ -119,7 +119,7 @@ final class LaboratoryFields {
     /** Actual shaft surface for both particle directions; native shapes also respect open doors and slabs. */
     static double liftShaftTop(Store<EntityStore> store,MachineState m,double maxFeet){
         var origin=new Vector3d(m.x+.5,m.y+1,m.z+.5);
-        double distance=Math.max(0,Math.min(ChunkUtil.HEIGHT-1,maxFeet+1)-origin.y);
+        double distance=Math.max(0,Math.min(WorldAccess.BUILD_HEIGHT-1,maxFeet+1)-origin.y);
         return origin.y+clearVerticalDistance(store,BEAM_PROBE,origin,distance);
     }
     /** Velocity only: Hytale owns player movement, collision response and position updates. */

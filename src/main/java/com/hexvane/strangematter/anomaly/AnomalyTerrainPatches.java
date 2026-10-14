@@ -33,7 +33,7 @@ final class AnomalyTerrainPatches {
             if(ChunkUtil.chunkCoordinate(x)!=terrain.chunk.getX()||ChunkUtil.chunkCoordinate(z)!=terrain.chunk.getZ())continue;
             int ground=terrain.height(x,z);if(Math.abs(ground-field.terrainReferenceY())>8)continue;
             var column=new Column(x,z);columns.add(column);int run=0;
-            for(int y=Math.min(ground,ChunkUtil.HEIGHT-1);y>0;y--){
+            for(int y=ground;y>0;y--){
                 int id=terrain.block(x,y,z);reads++;byte kind=classes.get(id);
                 if(kind==-1){var type=assets.getAsset(id);String name=type==null?null:type.getId();kind=type==null?UNKNOWN:AnomalyTerrain.soil(name)?SOIL:AnomalyTerrain.rock(name)?ROCK:0;classes.put(id,kind);}
                 if(kind==SOIL){int replacement=y==ground?grass:dirt;if(replacement>=0)terrain.set(x,y,z,replacement,0,0);}

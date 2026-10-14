@@ -8,7 +8,7 @@ async function main(){
   g.fillStyle='#0c1526';g.fillRect(0,0,1200,730);
   g.fillStyle='#bde9ef';g.font='30px sans-serif';g.fillText('Thoughtwell apparitions',42,49);
   g.fillStyle='#91b2cc';g.font='17px sans-serif';g.fillText('Recognizable native creatures with their running animations',42,82);
-  const entries=[['Wolf_Black','False wolf','Approaches on four legs'],['Spectre_Void','Floating spectre','Glides and sways toward you'],['Crawler_Void','False crawler','Moves on its arms and legs']];
+  const entries=[['Wolf_Black','False wolf','Approaches on four legs'],['Void_Spectre','Floating spectre','Glides and sways toward you'],['Crawler_Void','False crawler','Moves on its arms and legs']];
   for(let i=0;i<entries.length;i++){
     const[id,title,detail]=entries[i],x=40+i*390;
     g.fillStyle='#20314a';g.fillRect(x,112,350,310);

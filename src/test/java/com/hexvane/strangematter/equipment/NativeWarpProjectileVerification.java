@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.anomaly.AnomalyRecord;
 import com.hexvane.strangematter.anomaly.AnomalyService;
 import com.hexvane.strangematter.anomaly.AnomalyType;
@@ -175,7 +176,7 @@ public final class NativeWarpProjectileVerification {
             warps.cleanup(world);
             for (var a : gates(anomalies, previous)) anomalies.remove(a.id);
             anomalies.save();
-            for (var p : wall) world.setBlock(p.x, p.y, p.z, "Empty");
+            for (var p : wall) WorldAccess.set(world,p.x, p.y, p.z, "Empty");
         }
         System.out.println("NATIVE_WARP_PROJECTILE_VERIFICATION_PASSED: real native flight and block/entity collision, impact height plus one, independent colour pairing, moved inventory identity, exact energy, stale/latest shot rules, clear, miss expiry and world cleanup.");
     }
@@ -237,8 +238,8 @@ public final class NativeWarpProjectileVerification {
     }
     private static String metadata(ItemStack stack, String key) { return stack.getFromMetadataOrNull(key, Codec.STRING); }
     private static void place(World world, List<Vector3i> wall, int x, int y, int z) {
-        require(world.getBlock(x, y, z) == 0, "Warp fixture reserves an empty isolated wall cell");
-        wall.add(new Vector3i(x, y, z)); world.setBlock(x, y, z, "Rock_Stone");
+        require(WorldAccess.block(world,x, y, z) == 0, "Warp fixture reserves an empty isolated wall cell");
+        wall.add(new Vector3i(x, y, z)); WorldAccess.set(world,x, y, z, "Rock_Stone");
     }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

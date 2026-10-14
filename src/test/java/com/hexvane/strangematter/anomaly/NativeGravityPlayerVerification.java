@@ -93,8 +93,8 @@ public final class NativeGravityPlayerVerification {
             var controller=store.getComponent(npc,NPCEntity.getComponentType()).getRole().getActiveMotionController();
             controller.setKnockbackScale(1);controller.clearExternalForces();controller.setVelocity(new Vector3d(7,-8,-3),null,false);
             controller.addVelocity(new Vector3d(0,GravityMomentum.liftDelta(-8,.75),0),null);
-            require(controller.getExternalVelocity().x==7&&controller.getExternalVelocity().z==-3,"Native Add leaves both existing horizontal velocity components exactly intact");
-            close(controller.getExternalVelocity().y,-8+GravityMomentum.liftDelta(-8,.75),1e-9,"Native vertical Add has no horizontal resistance multiplier");
+            require(controller.getExternalVelocity().lengthSquared()==0,"Native Set and Add both stay in the applied velocity list, outside the scaled external channel");
+            close(controller.getCombinedExternalVelocityLength(),new Vector3d(7,-8+GravityMomentum.liftDelta(-8,.75),-3).length(),1e-9,"Native vertical Add sums exactly with the existing velocity and has no horizontal resistance multiplier");
         }finally{if(npc.isValid())store.removeEntity(npc,RemoveReason.REMOVE);}
         System.out.println("NATIVE_GRAVITY_PLAYER_SOURCE_PARITY_PASSED: original distance/vertical equations, actual ordinary and optional-wish packets, unchanged native controls, jump/pitch/collision reports, bounded prediction/expiry, additive wire/engine semantics and no exit reset.");
     }

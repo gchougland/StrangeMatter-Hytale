@@ -57,8 +57,9 @@ public final class NativeWorldVerification extends JavaPlugin {
             getEntityStoreRegistry().registerSystem(new AdvancedGadgetEvents.HeldAttack());
             GraviticFlightSuspension.register(getEntityStoreRegistry());
             getEntityStoreRegistry().registerSystem(new BatteryCapePresentation());
-            getEntityStoreRegistry().registerSystem(new GadgetEnergyArmorUpdates());
-            getEntityStoreRegistry().registerSystem(new GadgetEnergyArmorUpdates.Remember());
+            var armorUpdates=new GadgetEnergyArmorUpdates();
+            getEntityStoreRegistry().registerSystem(armorUpdates);
+            getEntityStoreRegistry().registerSystem(armorUpdates.capture());
             getEntityStoreRegistry().registerSystem(new NativeFactoryPickupVerification.BreakBridge());
             getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.automation.NativeFactoryPackingWorldVerification.BreakBridge());
             getEntityStoreRegistry().registerSystem(new com.hexvane.strangematter.anomaly.NativeWarpGateTeleportVerification.RequestObserver());
@@ -131,16 +132,16 @@ public final class NativeWorldVerification extends JavaPlugin {
         try {NativeFurnitureVerification.verify(world);}
         catch(Exception ex){throw new IllegalStateException(ex);}
         com.hexvane.strangematter.machine.NativeMachineWorkVerification.verify(world,machines);
-        world.setBlock(4,8,4,"SM_Resonant_Burner");
-        require(world.getBlockType(4,8,4).getId().equals("SM_Resonant_Burner"),"Native custom block placement");
+        WorldAccess.set(world,4,8,4,"SM_Resonant_Burner");
+        require(WorldAccess.blockType(world,4,8,4).getId().equals("SM_Resonant_Burner"),"Native custom block placement");
         var burner=machines.register(world,new Vector3i(4,8,4),"SM_Resonant_Burner");burner.fuelTicks=20;
         for(int i=0;i<20;i++)machines.tick(world,.05);
         require(burner.energy==200&&burner.fuelTicks==0,"Native world burner generates exactly 200 RE over one second with the balanced fuel rate");
 
-        world.setBlock(7,8,7,"Soil_Dirt");var dirt=world.getBlockType(7,8,7);var breaking=dirt.getGathering().getBreaking();
+        WorldAccess.set(world,7,8,7,"Soil_Dirt");var dirt=WorldAccess.blockType(world,7,8,7);var breaking=dirt.getGathering().getBreaking();
         int before=store.getEntityCountFor(ItemComponent.getComponentType());var section=world.getChunkStore().getChunkSectionReferenceAtBlock(7,8,7);
         BlockHarvestUtils.performBlockBreak(new Vector3i(7,8,7),dirt,null,breaking.getQuantity(),breaking.getItemId(),breaking.getDropListId(),0,null,section,store,world.getChunkStore().getStore());
-        require(world.getBlockType(7,8,7).getId().equals("Empty"),"Native block gathering removes block");
+        require(WorldAccess.blockType(world,7,8,7).getId().equals("Empty"),"Native block gathering removes block");
         require(store.getEntityCountFor(ItemComponent.getComponentType())>before,"Native gathering emits real dropped items");
 
         var fields=new LaboratoryFields(machines);fields.temporal(world,new Vector3i(16,16,16));
@@ -148,7 +149,7 @@ public final class NativeWorldVerification extends JavaPlugin {
         require(count>=19&&count<=81,"Chrono impact places native ragged block volume");
         for(int i=0;i<602;i++)fields.tick(world,.05);
         require(machines.inWorld(world).stream().noneMatch(m->m.id.equals("SM_Time_Dilation_Block")),"Every temporal voxel expires and unregisters after30 seconds");
-        require(world.getBlockType(16,16,16).getId().equals("Empty"),"Temporal core returns to native air");
+        require(WorldAccess.blockType(world,16,16,16).getId().equals("Empty"),"Temporal core returns to native air");
         fields.cleanup(world);machines.save();
         verifyCapsuleCraft(world);
         try {NativePlayerFixture.verifyPersistence(world);NativeEquipmentVerification.verify(world,research,anomalies,machines,getDataDirectory());}
@@ -204,27 +205,27 @@ public final class NativeWorldVerification extends JavaPlugin {
     private void verifyConduits(World world) {
         int[][] faces={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
         var center=new Vector3i(12,10,12);
-        world.setBlock(center.x,center.y,center.z,"SM_Resonant_Conduit");
+        WorldAccess.set(world,center.x,center.y,center.z,"SM_Resonant_Conduit");
         var conduit=machines.register(world,center,"SM_Resonant_Conduit");
         for(int mask=0;mask<64;mask++) {
             for(int i=0;i<6;i++) {
                 var d=faces[i];int x=center.x+d[0],y=center.y+d[1],z=center.z+d[2];
                 // A tall burner below the hub occupies its block with a native filler.
                 // Compact conduits exercise all six faces without overlapping either model.
-                world.setBlock(x,y,z,(mask&(1<<i))!=0?"SM_Resonant_Conduit":"Empty");
+                WorldAccess.set(world,x,y,z,(mask&(1<<i))!=0?"SM_Resonant_Conduit":"Empty");
             }
             for(int i=0;i<11;i++)machines.tick(world,.05);
-            var type=world.getBlockType(center.x,center.y,center.z);
+            var type=WorldAccess.blockType(world,center.x,center.y,center.z);
             require(("Connection"+String.format(java.util.Locale.ROOT,"%02d",mask)).equals(type.getCurrentInteractionState()),"Native conduit mask "+mask+" after neighbor replacement: "+type.getId());
             require(machines.valid(world,conduit),"Visual-state change retains registered conduit identity");
             require(machines.register(world,center,type.getId())==conduit,"Interaction with generated conduit state preserves machine data");
         }
-        for(var d:faces)world.setBlock(center.x+d[0],center.y+d[1],center.z+d[2],"Empty");
-        world.setBlock(center.x+1,center.y,center.z,"SM_Resonant_Burner");
+        for(var d:faces)WorldAccess.set(world,center.x+d[0],center.y+d[1],center.z+d[2],"Empty");
+        WorldAccess.set(world,center.x+1,center.y,center.z,"SM_Resonant_Burner");
         for(int i=0;i<11;i++)machines.tick(world,.05);
-        require("Connection01".equals(world.getBlockType(center.x,center.y,center.z).getCurrentInteractionState()),"Conduit connects to a different native machine family");
-        world.setBlock(center.x+1,center.y,center.z,"Empty");
-        world.setBlock(center.x,center.y,center.z,"Empty");machines.removed(world,center);
+        require("Connection01".equals(WorldAccess.blockType(world,center.x,center.y,center.z).getCurrentInteractionState()),"Conduit connects to a different native machine family");
+        WorldAccess.set(world,center.x+1,center.y,center.z,"Empty");
+        WorldAccess.set(world,center.x,center.y,center.z,"Empty");machines.removed(world,center);
         System.out.println("CONDUIT_VERIFICATION: all64 native connection states survived registration and real neighbor changes.");
     }
     private void verifyPresentationPackets() {
@@ -325,7 +326,7 @@ public final class NativeWorldVerification extends JavaPlugin {
         machines.setCapsuleReservationCheck(token::equals);
         require(!machines.availableIngredient(capsule,false),"A pending flight cannot also fund a forge recipe");
         machines.setCapsuleReservationCheck(value->false);
-        world.setBlock(10,8,10,"SM_Reality_Forge");
+        WorldAccess.set(world,10,8,10,"SM_Reality_Forge");
         var forge=machines.register(world,new Vector3i(10,8,10),"SM_Reality_Forge");
         forge.reservedInputs.add(MachineState.ReservedInput.from(capsule));forge.recipe="hoverboard";forge.progress=99;
         require(!machines.availableIngredient(capsule,false),"One captured identity cannot fund two simultaneous crafts");

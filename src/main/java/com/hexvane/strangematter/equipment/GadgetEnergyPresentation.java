@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.StackData;
 import com.hypixel.hytale.protocol.*;
 import com.hypixel.hytale.protocol.packets.inventory.UpdatePlayerInventory;
 import com.hypixel.hytale.protocol.packets.window.OpenWindow;
@@ -31,7 +32,7 @@ public final class GadgetEnergyPresentation implements AutoCloseable {
                         packet.metadata==null?null:BsonDocument.parse(packet.metadata));
                 var normalized=GadgetEnergy.normalize(stack);
                 var display=normalized.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
-                var original=normalized.getMetadata().get(ItemDisplayMetadata.KEY);
+                var original=StackData.metadata(normalized).get(ItemDisplayMetadata.KEY);
                 var shown=normalized.withMetadata("SMGadgetOriginalDisplay",original==null?new BsonDocument():original)
                         .withMetadata(ItemDisplayMetadata.KEYED_CODEC,new ItemDisplayMetadata(
                         display==null?null:display.getName(),GadgetEnergy.description(normalized))).toPacket().clone();

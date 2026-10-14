@@ -67,7 +67,7 @@ public final class NativeRiftExposureVerification {
             require(sparks(fixture)>sparks,"Hat protection retains the original visual contact");
             armor.setItemStackForSlot(head,ItemStack.EMPTY,false);
 
-            world.setBlock(stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"SM_Rift_Stabilizer");
+            WorldAccess.set(world,stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"SM_Rift_Stabilizer");
             var machine=machines.register(world,stabilizerPosition,"SM_Rift_Stabilizer");
             require(machine!=null&&machine.enabled&&machines.grounded(world,record.position(),8),"Real enabled stabilizer resolves the production grounding hook");
             baseline=health(fixture);sparks=sparks(fixture);advance(service,world,2.1);
@@ -82,7 +82,7 @@ public final class NativeRiftExposureVerification {
             delta(fixture,baseline,5,"Turning off the stabilizer restores scheduled entity damage");
             machines.toggle(machine);advance(service,world,2.1);
             // A stale enabled registry entry must also stop grounding when its physical block is removed.
-            world.setBlock(stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"Empty");
+            WorldAccess.set(world,stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"Empty");
             require(!machines.grounded(world,record.position(),8),"Removed physical stabilizer cannot ground through a stale saved registration");
             baseline=health(fixture);advance(service,world,.35);
             delta(fixture,baseline,5,"Removing the stabilizer restores damage through the normal field tick");
@@ -118,7 +118,7 @@ public final class NativeRiftExposureVerification {
             } finally {restored.stopWorld(world);}
         } finally {
             service.stopWorld(world);
-            world.setBlock(stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"Empty");
+            WorldAccess.set(world,stabilizerPosition.x,stabilizerPosition.y,stabilizerPosition.z,"Empty");
             // Native game-mode changes enqueue world-map packets. Finish those before detaching.
             world.execute(fixture::close);
         }

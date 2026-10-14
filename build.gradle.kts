@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.hexvane"
-version = "0.9.10"
+version = "0.9.11"
 
 val hytaleHome = providers.environmentVariable("APPDATA").map { "$it/Hytale/install/release/package/game/latest" }
 val localServerJar = providers.gradleProperty("hytaleServerJar").orElse(hytaleHome.map { "$it/Server/HytaleServer.jar" })
@@ -152,7 +152,7 @@ val verifyEnergeticPresentation by tasks.registering(Exec::class) {
     commandLine(providers.gradleProperty("pythonExecutable").orElse("python").get(), "tools/validate_energetic_presentation.py")
 }
 val verifyClientAnimations by tasks.registering(Exec::class) {
-    commandLine("pwsh", "-NoProfile", "-File", "tools/validate_blockyanim_client.ps1")
+    commandLine(providers.gradleProperty("pythonExecutable").orElse("python").get(), "tools/test_validate_blockyanim_client.py")
 }
 val verifyGrassStatusIcon by tasks.registering(Exec::class) {
     commandLine(providers.gradleProperty("pythonExecutable").orElse("python").get(), "tools/validate_grass_status_icon.py")

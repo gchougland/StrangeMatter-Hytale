@@ -1,6 +1,6 @@
 """UV, native-rule, preservation and moving architecture endpoint regressions."""
 from pathlib import Path
-import argparse, copy, hashlib, itertools, json, math, struct
+import argparse, copy, hashlib, itertools, json, math, os, struct, zipfile
 
 # Normal Gradle validation deliberately requires only Python's standard library.
 # The optional contact-sheet renderer imports Pillow and NumPy inside preview().
@@ -9,11 +9,21 @@ COMMON=ROOT/'src/main/resources/Common'
 ITEMS=ROOT/'src/main/resources/Server/Item/Items/StrangeMatter'
 HITBOXES=ROOT/'src/main/resources/Server/Item/Block/Hitboxes/StrangeMatter'
 BLOCKS=COMMON/'Blocks/StrangeMatter'
-NATIVE=ROOT.parent/'HytaleSourceCode/Assets'
+NATIVE=ROOT.parent/'HytaleSourceCode/hytale-shared-source/HytaleAssets'
 ATLAS='Blocks/StrangeMatter/Roofs/Resonite_Roof.png'
 STATES=('Corner_Right','Corner_Left','Inverted_Corner_Right','Inverted_Corner_Left')
 IDENTITY=((1,0,0),(0,1,0),(0,0,1))
 def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
+def read_native(relative):
+    path=NATIVE/relative
+    if path.is_file():return read(path)
+    appdata=os.environ.get('APPDATA')
+    archive=Path(appdata)/'Hytale/install/release/package/game/latest/Assets.zip' if appdata else None
+    if archive is not None and archive.is_file():
+        with zipfile.ZipFile(archive) as assets:
+            try:return json.loads(assets.read(relative).decode('utf-8-sig'))
+            except KeyError:raise FileNotFoundError(f'Native asset {relative} missing from both {NATIVE} and {archive}') from None
+    raise FileNotFoundError(f'Native asset {relative} unavailable. Provide {NATIVE} or install Hytale release assets (APPDATA/Hytale/install/release/package/game/latest/Assets.zip).')
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def require(test,message):
     if not test: raise AssertionError(message)
@@ -146,7 +156,7 @@ def validate(preservation=False):
         for node in model['nodes']:
             if 'inlay' in node['name']:continue
             actual.append(model_bounds({'nodes':[node]}))
-        expected=read(NATIVE/f'Server/Item/Block/Hitboxes/Structure/Stairs/Stairs_{state}.json')['Boxes']
+        expected=read_native(f'Server/Item/Block/Hitboxes/Structure/Stairs/Stairs_{state}.json')['Boxes']
         require(len(actual)==len(expected) and all(bounds_equal(a,b,1e-5) for a,b in zip(actual,expected)),'Stair mesh no longer matches native collision '+state)
     for name in ('resonite_door','resonite_trapdoor'):
         base=read(BLOCKS/(name+'.blockymodel'));texture=BLOCKS/(name+'.png')

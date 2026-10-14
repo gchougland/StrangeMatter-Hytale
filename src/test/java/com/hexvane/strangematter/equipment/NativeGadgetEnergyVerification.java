@@ -145,13 +145,13 @@ public final class NativeGadgetEnergyVerification {
         var v1=scanner.withMetadata(ItemDisplayMetadata.KEYED_CODEC,originalDisplay)
                 .withMetadata("TypedMarker",new BsonInt64(73))
                 .withMetadata(GadgetEnergy.KEY,new BsonDocument("Version",new BsonInt32(1)).append("Charge",new BsonInt32(731)));
-        v1=v1.withMetadata("SMGadgetOriginalDisplay",v1.getMetadata().get(ItemDisplayMetadata.KEY))
+        v1=v1.withMetadata("SMGadgetOriginalDisplay",StackData.metadata(v1).get(ItemDisplayMetadata.KEY))
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,new ItemDisplayMetadata(Message.raw("Personal Scanner"),Message.raw("Old description. Energy: 731 / 2000 RE")));
         v1.setOverrideDroppedItemAnimation(true);
         var originalSerialized=StackData.encode(v1);var v2=GadgetEnergy.normalize(v1);
         require(GadgetEnergy.charge(v2)==731&&v2.getDurability()==731&&v2.getMaxDurability()==2000,"V1 exact charge survives migration rather than treating zero native wear fields as full");
-        require(v2.getMetadata().getDocument(GadgetEnergy.KEY).equals(new BsonDocument("Version",new BsonInt32(2))),"V2 identity record contains only a stable version marker");
-        require(v2.getMetadata().get("TypedMarker").isInt64()&&!v2.getMetadata().containsKey("SMGadgetOriginalDisplay"),"V1 cleanup preserves typed foreign data and restores original display identity");
+        require(StackData.metadata(v2).getDocument(GadgetEnergy.KEY).equals(new BsonDocument("Version",new BsonInt32(2))),"V2 identity record contains only a stable version marker");
+        require(StackData.metadata(v2).get("TypedMarker").isInt64()&&!StackData.metadata(v2).containsKey("SMGadgetOriginalDisplay"),"V1 cleanup preserves typed foreign data and restores original display identity");
         require(flatten(v2.getDisplayDescription()).equals("Custom instrument description."),"Migration removes obsolete changing energy text");
         require(StackData.encode(v1).equals(originalSerialized),"Migration cannot mutate the source metadata");
         require(StackData.decode(StackData.encode(v2)).equals(v2)&&GadgetEnergy.charge(StackData.decode(StackData.encode(v2)))==731,"Native typed save codec preserves exact V2 charge and original custom metadata");
@@ -220,24 +220,22 @@ public final class NativeGadgetEnergyVerification {
         tick(fixture,new InventorySystems.LegacyHotbarChangeStatSystem());
         require(hotbar.consumeOutdatedEquipment(),"A genuinely different held gadget still invalidates native equipment");hotbar.getChangeEvents().clear();
         var armor=fixture.store().getComponent(fixture.ref(),InventoryComponent.Armor.getComponentType());
+        var projection=new GadgetEnergyArmorUpdates();
+        armor.getChangeEvents().clear();
         armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,GadgetEnergy.withCharge(new ItemStack(GadgetEnergy.PACK,1),500),false);
-        GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());GadgetEnergyArmorUpdates.preserveModel(armor);
-        require(armor.consumeOutdatedEquipment(),"Equipping pack retains native model invalidation");armor.getChangeEvents().clear();
+        require(!GadgetEnergyArmorUpdates.onlyCharge(armor),"Equipping pack is not a charge-only transaction");armor.getChangeEvents().clear();
         var worn=armor.getInventory().getItemStack(BatteryPackService.CHEST);
         armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,GadgetEnergy.withCharge(worn,460),false);
-        GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());
-        GadgetEnergyArmorUpdates.preserveModel(armor);
-        require(!armor.consumeOutdatedEquipment()&&!armor.getChangeEvents().isEmpty(),"Pure pack depletion preserves its native model and leaves inventory events intact");armor.getChangeEvents().clear();
-        armor.setOutdatedEquipment(true); // Native client settings also invalidate gear visibility without an inventory event.
-        armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,GadgetEnergy.withCharge(armor.getInventory().getItemStack(BatteryPackService.CHEST),450),false);
-        GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());GadgetEnergyArmorUpdates.preserveModel(armor);
-        require(armor.consumeOutdatedEquipment(),"A simultaneous client visibility change retains its preexisting armor invalidation");armor.getChangeEvents().clear();
+        require(GadgetEnergyArmorUpdates.onlyCharge(armor),"Pure pack depletion is recognized without consuming native events");
+        for(boolean invalidated:new boolean[]{false,true}){
+            armor.setOutdatedEquipment(invalidated);tick(fixture,projection.capture());
+            require(armor.consumeOutdatedEquipment()==invalidated&&!armor.getChangeEvents().isEmpty(),"Capture preserves native invalidation and inventory events");
+        }
+        armor.getChangeEvents().clear();
         armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,armor.getInventory().getItemStack(BatteryPackService.CHEST).withMetadata("ForeignAppearance",Codec.STRING,"new-look"),false);
-        GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());GadgetEnergyArmorUpdates.preserveModel(armor);
-        require(armor.consumeOutdatedEquipment(),"A foreign metadata change must retain armor model invalidation");armor.getChangeEvents().clear();
+        require(!GadgetEnergyArmorUpdates.onlyCharge(armor),"Foreign metadata is never treated as charge-only");armor.getChangeEvents().clear();
         armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,ItemStack.EMPTY,false);
-        GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());GadgetEnergyArmorUpdates.preserveModel(armor);
-        require(armor.consumeOutdatedEquipment(),"Removing the pack retains armor model invalidation");armor.getChangeEvents().clear();
+        require(!GadgetEnergyArmorUpdates.onlyCharge(armor),"Removing pack is not a charge-only transaction");armor.getChangeEvents().clear();
     }
     private static void tick(NativePlayerFixture fixture,EntityTickingSystem<EntityStore> system){
         fixture.store().forEachChunk(system.getQuery(),(chunk,commands)->{
@@ -254,6 +252,7 @@ public final class NativeGadgetEnergyVerification {
             ownerViewer.visible.add(ref);observerViewer.visible.add(ref);
             visible.visibleTo.put(ref,ownerViewer);visible.visibleTo.put(observer.ref(),observerViewer);visible.newlyVisibleTo.clear();
             var sync=new InventorySystems.SyncEquipmentSystem(EntityTrackerSystems.Visible.getComponentType());
+            var projection=new GadgetEnergyArmorUpdates();
             store.getComponent(ref,InventoryComponent.Hotbar.getComponentType()).setOutdatedEquipment(false);
             store.getComponent(ref,InventoryComponent.Utility.getComponentType()).setOutdatedEquipment(false);
             try{
@@ -262,8 +261,12 @@ public final class NativeGadgetEnergyVerification {
                     var before=armor.getInventory().getItemStack(BatteryPackService.CHEST);
                     armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,charge<0?ItemStack.EMPTY:
                             GadgetEnergy.withCharge(charge==60000?new ItemStack(GadgetEnergy.PACK,1):before,charge),false);
-                    GadgetEnergyArmorUpdates.remember(armor);tick(fixture,new InventorySystems.LegacyArmorChangeStatSystem());
-                    GadgetEnergyArmorUpdates.preserveModel(armor);tick(fixture,sync);armor.getChangeEvents().clear();
+                    tick(fixture,projection.capture());
+                    tick(fixture,new InventorySystems.ArmorChangeEventSystem());
+                    // Exercise the conservative case: native processing requests a model update for every change.
+                    armor.setOutdatedEquipment(true);tick(fixture,sync);
+                    projection.project(store,ownerViewer);projection.project(store,observerViewer);
+                    require(armor.getChangeEvents().isEmpty(),"Native inventory event dispatch still drains its own transactions");
                     for(var viewer:List.of(ownerViewer,observerViewer)){
                         var update=viewer.updates.remove(ref);
                         if(charge==59960||charge==0){require(update==null,"Native equipment tracker sends no model reset on pack drain, including empty");continue;}
@@ -272,13 +275,45 @@ public final class NativeGadgetEnergyVerification {
                         require((charge<0?"":GadgetEnergy.PACK).equals(packet.armorIds[BatteryPackService.CHEST]),"Native tracker publishes the backpack on equip and clears it on removal");
                     }
                     if(charge==0){
-                        visible.newlyVisibleTo.put(observer.ref(),observerViewer);tick(fixture,sync);visible.newlyVisibleTo.clear();
+                        visible.newlyVisibleTo.put(observer.ref(),observerViewer);tick(fixture,sync);projection.project(store,observerViewer);visible.newlyVisibleTo.clear();
                         var update=observerViewer.updates.remove(ref);
                         require(update!=null&&Arrays.stream(update.toUpdatesArray()).anyMatch(p->p instanceof EquipmentUpdate e&&GadgetEnergy.PACK.equals(e.armorIds[BatteryPackService.CHEST])),"A newly observing client receives the worn empty backpack without requiring another equip");
+                        verifyProjectionEdges(fixture,projection,ownerViewer);
                     }
                 }
             }finally{visible.visibleTo.remove(ref);visible.visibleTo.remove(observer.ref());visible.newlyVisibleTo.clear();ownerViewer.visible.remove(ref);observerViewer.visible.remove(ref);}
         }
+    }
+    private static void verifyProjectionEdges(NativePlayerFixture fixture,GadgetEnergyArmorUpdates projection,EntityTrackerSystems.EntityViewer viewer){
+        var store=fixture.store();var ref=fixture.ref();
+        var armor=store.getComponent(ref,InventoryComponent.Armor.getComponentType());
+        var utility=store.getComponent(ref,InventoryComponent.Utility.getComponentType());
+        var packet=InventoryUtils.createEquipmentUpdate(ref,store,store.getComponent(ref,PlayerSettings.getComponentType()),armor,utility);
+        viewer.queueUpdate(ref,packet);
+        var skin=new com.hypixel.hytale.protocol.PlayerSkinUpdate(new com.hypixel.hytale.protocol.PlayerSkin());
+        viewer.queueUpdate(ref,skin);viewer.queueRemove(ref,com.hypixel.hytale.protocol.ComponentUpdateType.Nameplate);
+        var original=viewer.updates.get(ref);projection.project(store,viewer);
+        var kept=viewer.updates.remove(ref);
+        require(kept!=null&&Arrays.equals(kept.toUpdatesArray(),new com.hypixel.hytale.protocol.ComponentUpdate[]{skin})
+                &&Arrays.asList(kept.toRemovedArray()).contains(com.hypixel.hytale.protocol.ComponentUpdateType.Nameplate),"Charge deduplication retains unrelated updates and removals");
+        require(original.toUpdatesArray().length==2,"Filtering one viewer never mutates the shared native queue entry");
+
+        var hidden=packet.clone();hidden.armorIds[BatteryPackService.CHEST]="";
+        viewer.queueUpdate(ref,hidden);projection.project(store,viewer);
+        require(viewer.updates.remove(ref)!=null,"Changed visibility payload is sent even during charge-only updates");
+        viewer.queueUpdate(ref,packet);projection.project(store,viewer);
+        require(viewer.updates.remove(ref)!=null,"Restoring visible armor is sent");
+        viewer.queueRemove(ref,com.hypixel.hytale.protocol.ComponentUpdateType.Equipment);viewer.queueUpdate(ref,packet);
+        projection.project(store,viewer);
+        require(viewer.updates.remove(ref).toUpdatesArray()!=null,"Equipment removal followed by re-add cannot be suppressed");
+
+        tick(fixture,projection.capture()); // No new transactions: do not retain the last charge-only decision.
+        viewer.queueUpdate(ref,packet);projection.project(store,viewer);
+        require(viewer.updates.remove(ref)!=null,"A later explicit equipment refresh without a charge transaction is retained");
+        armor.getInventory().setItemStackForSlot(BatteryPackService.CHEST,armor.getInventory().getItemStack(BatteryPackService.CHEST).withMetadata("ForeignAppearance",Codec.STRING,"new-look"),false);
+        tick(fixture,projection.capture());tick(fixture,new InventorySystems.ArmorChangeEventSystem());
+        viewer.queueUpdate(ref,packet);projection.project(store,viewer);
+        require(viewer.updates.remove(ref)!=null,"Foreign metadata changes retain even an otherwise identical equipment update");
     }
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
 }

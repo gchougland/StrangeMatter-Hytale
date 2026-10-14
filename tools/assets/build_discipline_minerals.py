@@ -23,6 +23,10 @@ KINDS = ('', '_ore', '_crystal', '_lamp', '_lantern')
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
+def geometry_digest(path):
+    # Git may check text models out with CRLF on Windows; geometry is unchanged.
+    return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
 def nodes(values):
     for node in values:
         yield node
@@ -87,7 +91,7 @@ def rebuild(name, kind, item, write):
     if write:
         atlas.save(texture_path)
     return {'item': art.hid(name), 'mineralFaces': count, 'texture': texture_path.relative_to(COMMON).as_posix(),
-            'geometrySha256': hashlib.sha256(model_path.read_bytes()).hexdigest()}
+            'geometrySha256': geometry_digest(model_path)}
 
 def apply_colors(family, item):
     block = item.get('BlockType')

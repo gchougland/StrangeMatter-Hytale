@@ -17,7 +17,7 @@ public final class CapsuleFlightVerification {
             .append("Nested",new BsonDocument("binary",new BsonBinary((byte)4,new byte[16])).append("smallLong",new BsonInt64(7)).append("values",new BsonArray(List.of(new BsonDouble(.25),new BsonBoolean(true)))))
             .append("customName",new BsonString("Contained field Ω"));
         var bson=new BsonDocument("Id",new BsonString("SM_Containment_Capsule_Gravity")).append("Quantity",new BsonInt32(1))
-            .append("Durability",new BsonDouble(7.25)).append("MaxDurability",new BsonDouble(60)).append("Quality",new BsonInt32(3))
+            .append("Durability",new BsonDouble(7.25)).append("MaxDurability",new BsonDouble(60)).append("QualityOverride",new BsonInt32(3))
             .append("OverrideDroppedItemAnimation",new BsonBoolean(true)).append("Metadata",metadata);
         String encoded=bson.toJson(JsonWriterSettings.builder().outputMode(JsonMode.EXTENDED).build());
         var item=LaboratoryProjectiles.decodeCapsule(encoded);

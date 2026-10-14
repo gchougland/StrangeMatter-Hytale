@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.automation;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.machine.MachineService;
 import com.hexvane.strangematter.machine.MachineState;
 import com.hexvane.strangematter.machine.MachineWorkEffects;
@@ -55,7 +56,7 @@ public final class FactoryPickup {
                                        MachineState original, FactoryComponent originalComponent, BreakBlockEvent event) {
         world.debugAssertInTickingThread();
         if (event.isCancelled() || original == null || machines.get(world, origin) != original) return;
-        var current = world.getBlockType(origin.x, origin.y, origin.z);
+        var current = WorldAccess.blockType(world, origin.x, origin.y, origin.z);
         if (current != null && MachineService.IDS.contains(MachineService.baseId(current))) {
             // A replacement may already occupy this position before the queued callbacks run.
             // Its new native holder proves removal; a block ID alone cannot distinguish it.

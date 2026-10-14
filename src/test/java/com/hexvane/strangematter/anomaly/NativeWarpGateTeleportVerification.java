@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 
 import com.hexvane.strangematter.equipment.MobilityTools;
@@ -163,7 +164,7 @@ public final class NativeWarpGateTeleportVerification {
         try(var hud=new GadgetHudService()){
             var mobility=new MobilityTools(hud,Files.createTempDirectory("sm-native-gate-mount-"));
             try{
-                world.setBlock(24,219,24,"Rock_Stone");
+                WorldAccess.set(world,24,219,24,"Rock_Stone");
                 var originalBoard=new ItemStack("SM_Hoverboard",1).withMetadata("GateProof",Codec.STRING,"exact owned board");
                 rider.hotbar().setItemStackForSlot((short)0,originalBoard,false);
                 store.getComponent(rider.ref(),InventoryComponent.Hotbar.getComponentType()).setActiveSlot((byte)0,rider.ref(),store);
@@ -198,7 +199,7 @@ public final class NativeWarpGateTeleportVerification {
                 require(probe.protectedExisting&&rider.owner().getTeleportAckTracker().isEmpty(),"Mounted crossing retains native request and ACK ownership");
             }finally{
                 mobility.cleanup(world);
-                section.set(24,219,24,original,rotation,filler);WorldAccess.column(chunk).updateHeight(24,24);
+                section.set(24,219,24,original,rotation,filler);GenerationColumn.loaded(chunk).updateHeights();
             }
         }
     }

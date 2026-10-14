@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 
 import com.hypixel.hytale.component.RemoveReason;
@@ -33,9 +34,9 @@ public final class NativeAnomalyRevisionVerification {
         effects.zapTarget(world,field,victim);
         require(stats.get(health).get()==before,"Native invulnerability still cancels energetic rift damage");
         store.removeEntity(victim,RemoveReason.REMOVE);
-        world.setBlock(28,40,28,"SM_Rift_Stabilizer");
+        WorldAccess.set(world,28,40,28,"SM_Rift_Stabilizer");
         require(!effects.hasRod(world,new Vector3d(28,40,28),1),"A stabilizer block alone cannot bypass enabled grounding hook");
-        world.setBlock(28,40,28,"Empty");
+        WorldAccess.set(world,28,40,28,"Empty");
         var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunk(0,0));require(chunk!=null,"Loaded terrain fixture chunk exists");
         var settings=new AnomalyGenerationSettings();
         for(var type:AnomalyType.values()) {
@@ -62,8 +63,8 @@ public final class NativeAnomalyRevisionVerification {
         for(int x=2;x<=12;x++)for(int z=2;z<=12;z++) {
             for(int y=70;y<=100;y++)set(chunk,x,y,z,y==100?"Soil_Dirt":"Empty");
             set(chunk,x,69,z,"Rock_Lime");set(chunk,x,68,z,"Rock_Lime");set(chunk,x,67,z,"Rock_Stone_Brick");set(chunk,x,66,z,"Rock_Bedrock");
-            WorldAccess.column(chunk).updateHeight(x,z);
         }
+        GenerationColumn.loaded(chunk).updateHeights();
     }
     private static void set(WorldChunk chunk,int x,int y,int z,String id) {
         int block=BlockType.getAssetMap().getIndex(id);require(block>=0,"Native terrain asset "+id+" loaded");

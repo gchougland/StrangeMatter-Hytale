@@ -67,7 +67,7 @@ public final class MachineDiscovery extends RefSystem<ChunkStore> {
         if(chunk!=null&&pending!=null)pending.columns.remove(ChunkUtil.indexChunk(chunk.getX(),chunk.getZ()));
     }
     public void enqueue(WorldChunk chunk){
-        chunk.getWorld().debugAssertInTickingThread();var pending=worlds.computeIfAbsent(chunk.getWorld(),k->new Pending());long index=ChunkUtil.indexChunk(chunk.getX(),chunk.getZ());
+        var world=WorldAccess.world(chunk);world.debugAssertInTickingThread();var pending=worlds.computeIfAbsent(world,k->new Pending());long index=ChunkUtil.indexChunk(chunk.getX(),chunk.getZ());
         var existing=pending.columns.get(index);if(existing==null||existing.ref!=chunk.getReference())pending.columns.put(index,new Column(chunk.getReference()));
     }
     /** Startup recovery for columns published before plugin start. Work remains tick-budgeted. */
@@ -83,7 +83,7 @@ public final class MachineDiscovery extends RefSystem<ChunkStore> {
             var chunk=WorldAccess.loaded(world,index);if(!work.ref.isValid())continue;
             if(chunk==null){pending.columns.put(index,work);continue;}
             if(chunk.getReference()!=work.ref){enqueue(chunk);continue;}
-            while(work.y<ChunkUtil.HEIGHT_SECTIONS&&sections<SECTION_BUDGET&&blocks<BLOCK_BUDGET){
+            while(work.y<WorldAccess.COLUMN_SECTIONS&&sections<SECTION_BUDGET&&blocks<BLOCK_BUDGET){
                 var section=WorldAccess.tickingSection(chunk,work.y*ChunkUtil.SIZE);
                 if(section==null){work.y++;work.positions=null;work.section=null;work.cursor=0;sections++;continue;}
                 if(work.positions==null||work.section!=section){
@@ -97,7 +97,7 @@ public final class MachineDiscovery extends RefSystem<ChunkStore> {
                 }
                 if(work.cursor==work.positions.size()){work.y++;work.positions=null;work.section=null;}
             }
-            if(work.y<ChunkUtil.HEIGHT_SECTIONS)pending.columns.put(index,work);
+            if(work.y<WorldAccess.COLUMN_SECTIONS)pending.columns.put(index,work);
         }
         if(pending.ticks++%20==0)neighbors(world,pending);
     }
@@ -114,7 +114,7 @@ public final class MachineDiscovery extends RefSystem<ChunkStore> {
         int count=Math.min(SEED_BUDGET,seeds.size());for(int n=0;n<count;n++){var state=seeds.get(Math.floorMod(pending.seed+n,seeds.size()));for(var face:FACES)queue.add(new Vector3i(state.x+face[0],state.y+face[1],state.z+face[2]));}
         pending.seed=Math.floorMod(pending.seed+count,seeds.size());
         for(int reads=0;!queue.isEmpty()&&reads<NEIGHBOR_BUDGET;){var position=queue.remove();if(!seen.add(position))continue;reads++;
-            if(position.y<0||position.y>=ChunkUtil.HEIGHT)continue;var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(position.x,position.z));
+            if(position.y<0)continue;var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(position.x,position.z));
             if(chunk==null||WorldAccess.tickingSection(chunk,position.y)==null||WorldAccess.filler(chunk,position.x,position.y,position.z)!=0)continue;
             String id=MachineService.baseId(WorldAccess.blockType(chunk,position));if(!MachineService.powerNode(id))continue;
             var state=machines.get(world,position);if(state!=null&&state.id.equals(id))continue;

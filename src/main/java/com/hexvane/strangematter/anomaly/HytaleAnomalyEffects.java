@@ -415,7 +415,7 @@ final class HytaleAnomalyEffects {
     static Vector3d safeSurface(World world,int x,int z) {
         WorldChunk chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));
         if(chunk==null) return null;
-        int y=chunk.getHeight(x,z)+1;
+        int y=WorldAccess.height(chunk,x,z)+1;
         if(y<2 || y>315 || WorldAccess.block(chunk,x,y,z)!=0 || WorldAccess.block(chunk,x,y+1,z)!=0 || WorldAccess.fluid(chunk,x,y,z)!=0 || WorldAccess.fluid(chunk,x,y+1,z)!=0) return null;
         var ground=WorldAccess.blockType(chunk,x,y-1,z);
         if(ground==null || ground.getId().contains("Water") || ground.getId().contains("Lava") || ground.getId().contains("Leaves")) return null;

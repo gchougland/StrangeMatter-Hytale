@@ -9,9 +9,9 @@
     },
     {
       "id": "SM_Thoughtwell_Phantom_Spectre",
-      "nativeSource": "Void/Spectre_Void",
-      "model": "NPC/Void/Spectre_Void/Models/Model.blockymodel",
-      "texture": "NPC/Void/Spectre_Void/Models/Texture.png"
+      "nativeSource": "Void/Void_Spectre",
+      "model": "NPC/Void/Void_Spectre/Models/Model.blockymodel",
+      "texture": "NPC/Void/Void_Spectre/Models/Texture.png"
     },
     {
       "id": "SM_Thoughtwell_Phantom_Crawler",

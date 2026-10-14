@@ -110,7 +110,7 @@ public final class AnomalyService {
     private static Vector3d raisedPosition(Vector3d previousCenter){
         validate(previousCenter);
         // A capsule at the build ceiling must remain recoverable instead of throwing after impact.
-        return new Vector3d(previousCenter.x,Math.min(Math.nextDown((double)ChunkUtil.HEIGHT),previousCenter.y+1),previousCenter.z);
+        return new Vector3d(previousCenter.x,Math.min(Math.nextDown((double)WorldAccess.BUILD_HEIGHT),previousCenter.y+1),previousCenter.z);
     }
     public synchronized Optional<CapturedAnomaly> capture(UUID id) {
         AnomalyRecord a=records.get(id);
@@ -385,7 +385,7 @@ public final class AnomalyService {
                     Random rng=new Random(seed);
                     int x=sx*16+rng.nextInt(16),z=sz*16+rng.nextInt(16);
                     var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));
-                    var environment=com.hypixel.hytale.server.core.asset.type.environment.config.Environment.getAssetMap().getAsset(WorldAccess.column(chunk).getEnvironment(x,chunk.getHeight(x,z),z));
+                    var environment=com.hypixel.hytale.server.core.asset.type.environment.config.Environment.getAssetMap().getAsset(WorldAccess.environment(chunk,x,WorldAccess.height(chunk,x,z),z));
                     int effectiveRarity=generationSettings.rarity(worldName,environment==null?"":environment.getId(),type,rarity);
                     if(effectiveRarity<=0 || rng.nextInt(effectiveRarity)!=0)continue;
                     Vector3d surface=HytaleAnomalyEffects.safeSurface(world,x,z);
@@ -405,7 +405,7 @@ public final class AnomalyService {
     /** Registry reservations are short; the unpublished-holder painter never owns the live service lock. */
     void generate(GenerationColumn terrain,BiConsumer<AnomalyRecord,Random> painter) {
         if(!naturalGeneration)return;
-        var chunk=terrain.chunk;var world=chunk.getWorld();String worldName=world.getName();
+        var chunk=terrain.chunk;var world=terrain.world;String worldName=world.getName();
         if(worldName.toLowerCase(Locale.ROOT).contains("instance"))return;
         // Four original Minecraft footprints fit inside one native Hytale chunk.
         for(int localX=0;localX<2;localX++)for(int localZ=0;localZ<2;localZ++) {

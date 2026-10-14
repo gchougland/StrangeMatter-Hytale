@@ -135,7 +135,7 @@ final class WarpProjectiles {
             &&loaded(shot.world,impact)&&loaded(shot.world,new Vector3d(impact).add(0,1,0));
     }
     private static boolean loaded(World world,Vector3d point){
-        return point.y>=0&&point.y<ChunkUtil.HEIGHT&&WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock((int)Math.floor(point.x),(int)Math.floor(point.z)))!=null;
+        return WorldAccess.present(world,(int)Math.floor(point.x),(int)Math.floor(point.y),(int)Math.floor(point.z));
     }
     private void openPortal(Shot shot,Store<EntityStore> store,Vector3d impact){
         var found=findGun(shot,store);if(found==null)return;

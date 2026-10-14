@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.equipment.NativePlayerFixture;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -150,11 +151,11 @@ public final class NativeWarpGatePresentationVerification {
         int stone=BlockType.getAssetMap().getIndex("Rock_Stone");require(stone>=0,"Native footing asset loaded");
         for(int x=center.x-1;x<=center.x+1;x++)for(int z=center.z-1;z<=center.z+1;z++){
             var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));require(chunk!=null,"Warp presentation fixture stays within already-loaded columns");
-            for(int y=center.y;y<ChunkUtil.HEIGHT;y++){
+            for(int y=center.y;y<WorldAccess.BUILD_HEIGHT;y++){
                 var section=WorldAccess.section(chunk,y);require(section!=null,"Native fixture section loaded");var cell=new Vector3i(x,y,z);
                 saved.putIfAbsent(cell,new Cell(section.get(x,y,z),section.getRotationIndex(x,y,z),section.getFiller(x,y,z)));section.set(x,y,z,y==center.y?stone:0,0,0);
             }
-            WorldAccess.column(chunk).updateHeight(x,z);
+            GenerationColumn.loaded(chunk).updateHeights();
         }
     }
     private static void restore(World world,Map<Vector3i,Cell> saved){
@@ -162,7 +163,7 @@ public final class NativeWarpGatePresentationVerification {
             var p=entry.getKey();var value=entry.getValue();var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));
             WorldAccess.section(chunk,p.y).set(p.x,p.y,p.z,value.block,value.rotation,value.filler);columns.add(new Vector3i(p.x,0,p.z));
         }
-        for(var p:columns)WorldAccess.column(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z))).updateHeight(p.x,p.z);
+        for(var p:columns)GenerationColumn.loaded(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z))).updateHeights();
     }
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

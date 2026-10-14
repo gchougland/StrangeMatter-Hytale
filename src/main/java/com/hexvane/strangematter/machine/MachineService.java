@@ -37,7 +37,7 @@ public final class MachineService implements AutoCloseable {
     public synchronized void markDirty(){dirty=true;}
     public boolean hasContents(World world,MachineState state){return state.hasContents()||factory!=null&&factory.hasContents(world,state);}
     public static Vector3i origin(World world,Vector3i position){
-        var base=com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction.resolveBaseBlockPosition(world,new com.hypixel.hytale.protocol.BlockPosition(position.x,position.y,position.z));
+        var base=WorldAccess.origin(world,new com.hypixel.hytale.protocol.BlockPosition(position.x,position.y,position.z));
         return base==null?new Vector3i(position):new Vector3i(base.x,base.y,base.z);
     }
     private final Map<String,MachineState> machines=new LinkedHashMap<>();
@@ -139,7 +139,7 @@ public final class MachineService implements AutoCloseable {
         return t!=null&&t.getPosition().distanceSquared(state.center())<=64;
     }
     public void open(PlayerRef player,Store<EntityStore> store,Vector3i pos) {
-        var world=store.getExternalData().getWorld();var type=world.getBlockType(pos.x,pos.y,pos.z);
+        var world=store.getExternalData().getWorld();var type=WorldAccess.blockType(world,pos.x,pos.y,pos.z);
         if(type==null)return;var state=register(world,pos,baseId(type));if(state==null||!canUse(store,player,state))return;
         if(state.id.equals("SM_Resonant_Conduit"))return;
         if(state.id.equals("SM_Stasis_Projector")||state.id.equals("SM_Anomaly_Nullifier")){

@@ -74,7 +74,7 @@ final class GravityTerrain {
             for(var r:saved.terrain()){
                 if(r.id()==null||r.anomaly()==null||r.world()==null||r.cells()==null||r.cells().isEmpty()||r.cells().size()>5
                         ||!Double.isFinite(r.cx()+r.cy()+r.cz())||receipts.putIfAbsent(r.id(),r)!=null)throw new IOException("Invalid terrain receipt");
-                for(var c:r.cells())if(c.y()<1||c.y()>=ChunkUtil.HEIGHT-4||!natural(c.block()))throw new IOException("Invalid terrain block");
+                for(var c:r.cells())if(c.y()<1||c.y()>=WorldAccess.BUILD_HEIGHT-4||!natural(c.block()))throw new IOException("Invalid terrain block");
             }
             if(saved.placed()!=null)for(var entry:saved.placed().entrySet())if(entry.getKey()!=null&&entry.getValue()!=null)placed.put(entry.getKey(),new HashSet<>(entry.getValue()));
         }catch(IOException|RuntimeException ex){throw new IllegalStateException("Cannot load gravity terrain receipts; original preserved",ex);}
@@ -107,7 +107,7 @@ final class GravityTerrain {
         }
     }
     private List<Cell> findBlock(World world,AnomalyRecord a,int x,int z){
-        for(int y=Math.min(ChunkUtil.HEIGHT-5,(int)Math.floor(a.terrainReferenceY())+1);y>=Math.max(2,(int)Math.floor(a.terrainReferenceY())-7);y--){
+        for(int y=(int)Math.floor(a.terrainReferenceY())+1;y>=Math.max(2,(int)Math.floor(a.terrainReferenceY())-7);y--){
             var source=chunk(world,x,z);if(source==null)return List.of();
             var block=WorldAccess.blockType(source,x,y,z);
             if(block==null||!natural(block.getId())||placed.getOrDefault(world.getName(),Set.of()).contains(new Placed(x,y,z))
@@ -126,7 +126,7 @@ final class GravityTerrain {
         var edits=placed.getOrDefault(world.getName(),Set.of());
         for(int dx=-2;dx<=3;dx++)for(int dy=-2;dy<=3;dy++)for(int dz=-2;dz<=3;dz++){
             if(edits.contains(new Placed(x+dx,y+dy,z+dz)))return true;
-            var source=chunk(world,x+dx,z+dz);if(source==null||y+dy<1||y+dy>=ChunkUtil.HEIGHT)continue;
+            var source=chunk(world,x+dx,z+dz);if(source==null||y+dy<1)continue;
             var block=WorldAccess.blockType(source,x+dx,y+dy,z+dz);if(block==null)continue;String id=block.getId();
             if(id.startsWith("SM_")&&!natural(id)&&!id.endsWith("_Ore"))return true;
             for(String part:id.split("_"))if(Set.of("Planks","Brick","Bricks","Stairs","Half","Quarter","ThreeQuarter","Wall","Fence","Roof","Beam","Pillar","Tile","Tiles","Smooth","Ornate","Furniture","Door","Trapdoor","Lantern","Lamp","Workbench","Chest").contains(part))return true;
@@ -289,7 +289,7 @@ final class GravityTerrain {
     }
     private static WorldChunk chunk(World world,int x,int z){return WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));}
     private static boolean empty(World world,int x,int y,int z){
-        if(y<1||y>=ChunkUtil.HEIGHT)return false;var chunk=chunk(world,x,z);
+        if(y<1||!WorldAccess.present(world,x,y,z))return false;var chunk=chunk(world,x,z);
         return chunk!=null&&WorldAccess.block(chunk,x,y,z)==0&&WorldAccess.fluid(chunk,x,y,z)==0;
     }
     synchronized List<Receipt> receipts(){return List.copyOf(receipts.values());}

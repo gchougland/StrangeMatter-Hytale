@@ -76,17 +76,17 @@ public final class NativeFactoryPickupVerification {
                 var state=machines.register(world,origin,id);factories.initializeTier(world,state,tier);factories.claim(world,state,first.owner().getUuid());
                 var component=factories.component(world,state);component.data.pattern="must not travel";state.energy=725;
                 MachineWorkEffects.sync(world,state);
-                require(world.getBlockType(origin.x,origin.y,origin.z).getCurrentInteractionState().equals("Tier"+tier),"Restored tier selects its native metadata drop state immediately");
+                require(WorldAccess.blockType(world,origin.x,origin.y,origin.z).getCurrentInteractionState().equals("Tier"+tier),"Restored tier selects its native metadata drop state immediately");
                 component.input.setItemStackForSlot((short)0,new ItemStack("Ore_Copper",1),false);
                 breakBlock(world,first,origin,0);
-                require(active.event!=null&&active.event.isCancelled()&&id.equals(MachineService.baseId(world.getBlockType(origin.x,origin.y,origin.z)))&&drops(world).isEmpty(),
+                require(active.event!=null&&active.event.isCancelled()&&id.equals(MachineService.baseId(WorldAccess.blockType(world,origin.x,origin.y,origin.z)))&&drops(world).isEmpty(),
                         "A machine with contents is protected and emits no upgraded or base item");
                 FactoryInventory.clear(component.input);active.deny=true;
                 breakBlock(world,first,origin,0);
                 FactoryPickup.completeRemoval(machines,world,origin,state,component,active.event);
                 require(active.event.isCancelled()&&machines.get(world,origin)==state&&drops(world).isEmpty(),"A later protection listener cancels native drops and deferred cleanup");
                 active.deny=false;breakBlock(world,first,origin,0);
-                require(!active.event.isCancelled()&&world.getBlockType(origin.x,origin.y,origin.z)==BlockType.EMPTY,"Actual native successful break removes the upgraded block");
+                require(!active.event.isCancelled()&&WorldAccess.blockType(world,origin.x,origin.y,origin.z)==BlockType.EMPTY,"Actual native successful break removes the upgraded block");
                 var spawned=drops(world);require(spawned.size()==1,"Native break emits exactly one machine entity, without an additional base drop");
                 var dropped=first.store().getComponent(spawned.getFirst(),ItemComponent.getComponentType()).getItemStack();
                 require(dropped.getItemId().equals(id)&&dropped.getQuantity()==1&&FactoryPickup.tier(dropped)==tier,"Actual spawned item retains the upgraded machine tier");
@@ -153,7 +153,7 @@ public final class NativeFactoryPickupVerification {
         require(FactoryPickup.tier(new ItemStack("SM_Resonant_Separator",1,BsonDocument.parse("{SMFactoryTier:3}")))==1,"A non-upgradeable machine cannot import tiers");
     }
     private static void staleLegacyPage(World world,MachineService machines,NativePlayerFixture player)throws Exception{
-        var pos=new Vector3i(23,240,22);world.setBlock(pos.x,pos.y,pos.z,"SM_Resonant_Burner");
+        var pos=new Vector3i(23,240,22);WorldAccess.set(world,pos.x,pos.y,pos.z,"SM_Resonant_Burner");
         var state=machines.register(world,pos,"SM_Resonant_Burner");var factory=machines.factory();
         factory.claim(world,state,player.owner().getUuid());var component=factory.component(world,state);
         var original=component.input;original.setItemStackForSlot((short)0,new ItemStack("SM_Resonite_Ingot",1),false);
@@ -168,11 +168,11 @@ public final class NativeFactoryPickupVerification {
                 &&player.player().getWindowManager().getWindow(id)==null,
                 "Legacy machine page rejects a captured input after its real container is replaced");
         player.player().getPageManager().setPage(player.ref(),player.store(),com.hypixel.hytale.protocol.packets.interface_.Page.None,false);
-        FactoryInventory.clear(component.input);factory.remove(world,state);world.setBlock(pos.x,pos.y,pos.z,"Empty");machines.removed(world,pos);
+        FactoryInventory.clear(component.input);factory.remove(world,state);WorldAccess.set(world,pos.x,pos.y,pos.z,"Empty");machines.removed(world,pos);
     }
     private static void breakBlock(World world,NativePlayerFixture player,Vector3i origin,int settings){
         active.event=null;
-        var type=world.getBlockType(origin.x,origin.y,origin.z);var breaking=type.getGathering().getBreaking();
+        var type=WorldAccess.blockType(world,origin.x,origin.y,origin.z);var breaking=type.getGathering().getBreaking();
         var section=world.getChunkStore().getChunkSectionReferenceAtBlock(origin.x,origin.y,origin.z);
         BlockHarvestUtils.performBlockBreak(new Vector3i(origin),type,null,breaking.getQuantity(),breaking.getItemId(),breaking.getDropListId(),
                 settings|NO_SEND_AUDIO|NO_SEND_PARTICLES,player.ref(),section,player.store(),world.getChunkStore().getStore());

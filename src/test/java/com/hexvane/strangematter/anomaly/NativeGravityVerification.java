@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.anomaly;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.equipment.NativePlayerFixture;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.component.*;
@@ -62,10 +63,10 @@ public final class NativeGravityVerification {
             controller.getExternalVelocity().set(0,-20,0);
             var separate=new VelocityConfig();separate.setAirResistance(1);separate.setAirResistanceMax(1);
             controller.setVelocity(new Vector3d(2,1.2,.5),separate,false);
-            require(controller.getExternalVelocity().y==-20,"Reproduces configured Set leaving the existing falling velocity untouched");
+            require(controller.getExternalVelocity().y==0,"Native configured Set now clears the existing falling velocity as well");
             controller.clearExternalForces();controller.getExternalVelocity().set(0,-20,0);
             controller.setVelocity(new Vector3d(2,1.2,.5),null,false);
-            require(controller.getExternalVelocity().equals(new Vector3d(2,1.2,.5)),"Native null-config Set replaces the actual falling channel instead of only the separate force list");
+            require(controller.getExternalVelocity().lengthSquared()==0&&Math.abs(controller.getCombinedExternalVelocityLength()-new Vector3d(2,1.2,.5).length())<1e-9,"Native null-config Set replaces the actual falling channel instead of adding to it");
             controller.clearExternalForces();
             store.tick(.05f);
             var field=service.spawn(AnomalyType.GRAVITY,world,new Vector3d(20,66,21),true);service.tick(world,.05);
@@ -195,7 +196,7 @@ public final class NativeGravityVerification {
         var transform=store.getComponent(ref,TransformComponent.getComponentType());
         if(transform==null)return "no transform";
         var position=transform.getPosition();var velocity=store.getComponent(ref,Velocity.getComponentType());
-        var below=store.getExternalData().getWorld().getBlockType((int)Math.floor(position.x),(int)Math.floor(position.y)-1,(int)Math.floor(position.z));
+        var below=WorldAccess.blockType(store.getExternalData().getWorld(),(int)Math.floor(position.x),(int)Math.floor(position.y)-1,(int)Math.floor(position.z));
         var npc=store.getComponent(ref,NPCEntity.getComponentType());
         return "position="+position+", velocity="+(velocity==null?"none":velocity.getVelocity())+", below="+(below==null?"unloaded":below.getId())
                 +(npc==null||npc.getRole()==null?"":", external="+npc.getRole().getActiveMotionController().getExternalVelocity());

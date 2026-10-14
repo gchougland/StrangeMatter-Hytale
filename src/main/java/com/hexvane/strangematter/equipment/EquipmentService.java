@@ -104,14 +104,14 @@ public final class EquipmentService {
         return "SM_Echoform_Imprinter".equals(item)&&("imprint_revert".equals(action)||"secondary".equals(action)||"use".equals(action)||(crouching&&("imprint_start".equals(action)||"imprint_complete".equals(action))));
     }
     private boolean openBlock(PlayerRef player,Store<EntityStore> store,Vector3i target){
-        if(target==null||target.y<0||target.y>=ChunkUtil.HEIGHT)return false;
+        if(target==null)return false;
         var world=store.getExternalData().getWorld();
-        if(WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(target.x,target.z))==null)return false;
-        var origin=com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction.resolveBaseBlockPosition(world,new com.hypixel.hytale.protocol.BlockPosition(target.x,target.y,target.z));
+        if(!WorldAccess.present(world,target.x,target.y,target.z))return false;
+        var origin=WorldAccess.origin(world,new com.hypixel.hytale.protocol.BlockPosition(target.x,target.y,target.z));
         if(origin!=null)target=new Vector3i(origin.x,origin.y,origin.z);
         var transform=store.getComponent(player.getReference(),TransformComponent.getComponentType());
         if(transform==null||transform.getPosition().distanceSquared(new Vector3d(target).add(.5,.5,.5))>64)return false;
-        var type=world.getBlockType(target.x,target.y,target.z);if(type==null)return false;
+        var type=WorldAccess.blockType(world,target.x,target.y,target.z);if(type==null)return false;
         String base=type.getDefaultStateKey();if(base==null)base=type.getId();
         if(base.equals("SM_Gravitic_Tube")){if(tubes!=null)tubes.open(player,store,target);return true;}
         if(MachineService.IDS.contains(base)||MachineService.IDS.contains(type.getId())){machines.open(player,store,target);return true;}
@@ -123,8 +123,8 @@ public final class EquipmentService {
         var eye=new Vector3d(t.getPosition()).add(0,ModelComponent.getEyeHeight(ref,store),0);var direction=h.getDirection().normalize();var world=store.getExternalData().getWorld();Vector3i previous=null;
         for(double d=0;d<=range;d+=.15){var point=new Vector3d(direction).mul(d).add(eye);var pos=new Vector3i((int)Math.floor(point.x),(int)Math.floor(point.y),(int)Math.floor(point.z));
             if(pos.equals(previous))continue;
-            if(pos.y<0||pos.y>=ChunkUtil.HEIGHT||WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)return new Aim(eye,direction,null,previous,d);
-            var type=world.getBlockType(pos.x,pos.y,pos.z);if(type!=null&&type.getMaterial()!=BlockMaterial.Empty)return new Aim(eye,direction,pos,previous,d);
+            if(!WorldAccess.present(world,pos.x,pos.y,pos.z))return new Aim(eye,direction,null,previous,d);
+            var type=WorldAccess.blockType(world,pos.x,pos.y,pos.z);if(type!=null&&type.getMaterial()!=BlockMaterial.Empty)return new Aim(eye,direction,pos,previous,d);
             previous=pos;
         }
         return new Aim(eye,direction,null,previous,range);
@@ -239,8 +239,8 @@ public final class EquipmentService {
         int radius=action.equals("hammer0")&&movement!=null&&movement.getMovementStates().crouching?0:1;
         var world=store.getExternalData().getWorld();var targets=new ArrayList<Vector3i>();
         for(var pos:hammerCells(aim.block,axis,sign,radius,depth)){
-            if(pos.y<0||pos.y>=ChunkUtil.HEIGHT||WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(pos.x,pos.z))==null)continue;
-            var type=world.getBlockType(pos.x,pos.y,pos.z);if(type==null||type.getMaterial()==BlockMaterial.Empty)continue;
+            if(!WorldAccess.present(world,pos.x,pos.y,pos.z))continue;
+            var type=WorldAccess.blockType(world,pos.x,pos.y,pos.z);if(type==null||type.getMaterial()==BlockMaterial.Empty)continue;
             if(type.getGathering()==null||type.getId().contains("Bedrock")||MachineService.IDS.contains(type.getId())||(type.getDefaultStateKey()!=null&&MachineService.IDS.contains(type.getDefaultStateKey())))continue;
             if(type.getGathering().getBreaking()!=null||type.getGathering().getSoft()!=null)targets.add(pos);
         }
@@ -276,8 +276,8 @@ public final class EquipmentService {
             boolean blocked=false;
             for(double d=.2;d<distance-.2;d+=.2) {
                 Vector3d point=new Vector3d(delta).mul(d).add(aim.eye);int x=(int)Math.floor(point.x),y=(int)Math.floor(point.y),z=(int)Math.floor(point.z);
-                if(y<0||y>=ChunkUtil.HEIGHT||WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(x,z))==null){blocked=true;break;}
-                var block=world.getBlockType(x,y,z);if(block!=null&&block.getMaterial()==BlockMaterial.Solid&&!block.getId().equals("Empty")){blocked=true;break;}
+                if(!WorldAccess.present(world,x,y,z)){blocked=true;break;}
+                var block=WorldAccess.blockType(world,x,y,z);if(block!=null&&block.getMaterial()==BlockMaterial.Solid&&!block.getId().equals("Empty")){blocked=true;break;}
             }
             if(!blocked&&damageHammerTarget(attacker,target,store,action))GadgetEffects.use(world,"SM_Hammer_Impact",center);
         }

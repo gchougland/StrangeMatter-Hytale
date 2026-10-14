@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.util.WorldAccess;
 import com.google.gson.JsonParser;
 import com.hexvane.strangematter.machine.MachinePage;
 import com.hexvane.strangematter.machine.MachineService;
@@ -25,8 +26,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class NativeLaboratorySelectionVerification {
     public static void verify(World world,ResearchService research,MachineService machines)throws Exception {
         var researchAt=new Vector3i(8,18,8);var forgeAt=new Vector3i(12,18,8);
-        world.setBlock(researchAt.x,researchAt.y,researchAt.z,"SM_Research_Machine");
-        world.setBlock(forgeAt.x,forgeAt.y,forgeAt.z,"SM_Reality_Forge");
+        WorldAccess.set(world,researchAt.x,researchAt.y,researchAt.z,"SM_Research_Machine");
+        WorldAccess.set(world,forgeAt.x,forgeAt.y,forgeAt.z,"SM_Reality_Forge");
         var forge=machines.register(world,forgeAt,"SM_Reality_Forge");
         try(var fixture=NativePlayerFixture.create(world,"NativeLaboratorySelection",new Vector3d(10,18,9))) {
             var ui=new Pages(fixture);
@@ -164,8 +165,8 @@ public final class NativeLaboratorySelectionVerification {
                 ui.frame(stalePage);require(fixture.player().getPageManager().getCustomPage()==null,"Stale research page closes and releases its session");ui.ackAll();
             } finally {ui.close();}
         } finally {
-            world.setBlock(researchAt.x,researchAt.y,researchAt.z,"Empty");
-            world.setBlock(forgeAt.x,forgeAt.y,forgeAt.z,"Empty");machines.removed(world,forgeAt);
+            WorldAccess.set(world,researchAt.x,researchAt.y,researchAt.z,"Empty");
+            WorldAccess.set(world,forgeAt.x,forgeAt.y,forgeAt.z,"Empty");machines.removed(world,forgeAt);
         }
         System.out.println("NATIVE_LABORATORY_SELECTION_VERIFICATION_PASSED: real native note slot, main inventory and hotbar, stale note review rejection, hidden locked recipes and empty state, forged hidden events rejected, newly learned rows under held ACKs, stale selection rejection, real crafting reservation, saved selection, active chamber, research and forge animation recovery after unobserved native ACK, genuine pending frame fairness and native Close.");
     }
@@ -213,8 +214,8 @@ public final class NativeLaboratorySelectionVerification {
             else{method=ResearchMachinePage.class.getDeclaredMethod("tickBatch",com.hypixel.hytale.component.Ref.class,com.hypixel.hytale.component.Store.class);method.setAccessible(true);method.invoke(page,player.ref(),player.store());}
             observe();return last();
         }
-        void ackAll()throws Exception{observe();while(pending()>0){var event=new CustomPageEvent(CustomPageEventType.Acknowledge,null);require(!PacketAdapters.__handleInbound(player.packets(),event),"Native ACK is forwarded unchanged");player.player().getPageManager().handleEvent(player.ref(),player.store(),event);}}
-        void ackNativeOnly()throws Exception{observe();require(pending()>0,"A real native frame is waiting before the observer gap");while(pending()>0)player.player().getPageManager().handleEvent(player.ref(),player.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));}
+        void ackAll()throws Exception{observe();while(pending()>0){var event=new CustomPageEvent(CustomPageEventType.Acknowledge,null);require(!PacketAdapters.__handleInbound(player.packets(),event),"Native ACK is forwarded unchanged");player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),event);}}
+        void ackNativeOnly()throws Exception{observe();require(pending()>0,"A real native frame is waiting before the observer gap");while(pending()>0)player.player().getPageManager().handleLegacyCustomPageEvent(player.ref(),player.store(),new CustomPageEvent(CustomPageEventType.Acknowledge,null));}
         @Override public void close()throws Exception{player.player().getPageManager().setPage(player.ref(),player.store(),Page.None);observe();ackAll();}
     }
 }

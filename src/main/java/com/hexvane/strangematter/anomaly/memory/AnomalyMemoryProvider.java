@@ -16,7 +16,8 @@ public final class AnomalyMemoryProvider extends MemoryProvider<AnomalyMemory> {
     private final Map<String, Set<Memory>> catalog;
 
     public AnomalyMemoryProvider() {
-        super(AnomalyMemory.ID, AnomalyMemory.CODEC, DEFAULT_COLLECTION_RADIUS);
+        // Anomalies are encountered, never slain, so the native kill range is never consulted.
+        super(AnomalyMemory.ID, AnomalyMemory.CODEC, DEFAULT_COLLECTION_RADIUS, DEFAULT_COLLECTION_RADIUS);
         Set<Memory> entries = new LinkedHashSet<>();
         for (AnomalyType type : AnomalyType.values()) entries.add(new AnomalyMemory(type));
         catalog = Map.of(CATEGORY, Collections.unmodifiableSet(entries));

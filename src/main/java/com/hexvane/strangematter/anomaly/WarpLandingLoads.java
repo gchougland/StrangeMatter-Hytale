@@ -3,7 +3,6 @@ package com.hexvane.strangematter.anomaly;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.ChunkFlag;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import org.joml.Vector3d;
 import java.util.*;
@@ -112,7 +111,7 @@ final class WarpLandingLoads {
             if(chunk!=null){
                 // KeepLoaded only prevents removal. Native unloading can still park
                 // a retained column, and SET_TICKING alone does not reset its active timer.
-                chunk.resetKeepAlive();chunk.resetActiveTimer();chunk.setFlag(ChunkFlag.TICKING,true);
+                chunk.resetKeepAlive();chunk.resetActiveTimer();WorldAccess.resume(chunk);
             }
         }
     }

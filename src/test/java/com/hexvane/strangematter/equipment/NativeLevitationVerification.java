@@ -1,5 +1,6 @@
 package com.hexvane.strangematter.equipment;
 
+import com.hexvane.strangematter.worldgen.GenerationColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 
 import com.hexvane.strangematter.machine.MachineService;
@@ -43,7 +44,7 @@ public final class NativeLevitationVerification {
         try(var player=NativePlayerFixture.create(world,"LevitationSubject",new Vector3d(8.5,191,8.5))){
             for(var pos:originals.keySet())writeCell(chunk,pos,new Cell(0,0,0));
             refreshHeights(chunk);
-            world.setBlock(at.x,at.y,at.z,"SM_Levitation_Pad");world.setBlock(roof.x,roof.y,roof.z,"Rock_Stone");
+            WorldAccess.set(world,at.x,at.y,at.z,"SM_Levitation_Pad");WorldAccess.set(world,roof.x,roof.y,roof.z,"Rock_Stone");
             var pad=machines.register(world,at,"SM_Levitation_Pad");pad.enabled=true;pad.ascending=true;
             player.player().handleClientReady(false);
             store.tick(.05f);
@@ -80,13 +81,13 @@ public final class NativeLevitationVerification {
             require(velocity.getInstructions().getLast().getVelocity().y==-4,"Descent is four blocks per second, matching ascent");
 
             // The whole body is swept, including the neighbouring column under an off-centre rider.
-            world.setBlock(side.x,side.y,side.z,"Rock_Stone");pad.ascending=true;
+            WorldAccess.set(world,side.x,side.y,side.z,"Rock_Stone");pad.ascending=true;
             reportPosition(player,new Vector3d(8.9,198-bounds.max.y-.08,8.5));
             velocity.getInstructions().clear();before=new Vector3d(transform.getPosition());fields.tick(world,.05);
             double sideSpeed=velocity.getInstructions().getLast().getVelocity().y;
             require(sideSpeed>0&&before.y+sideSpeed*.05+bounds.max.y<=198-.019,
                     "Neighbouring ceiling blocks stop the actual wide collider safely");
-            world.setBlock(side.x,side.y,side.z,"Empty");
+            WorldAccess.set(world,side.x,side.y,side.z,"Empty");
 
             // Real collider contact must release descent, regardless of a stale airborne flag.
             pad.ascending=false;
@@ -130,7 +131,7 @@ public final class NativeLevitationVerification {
             require(store.getComponent(drop,ItemComponent.getComponentType()).getItemStack().equals(payload),"Levitated item retains quantity and metadata");
             pad.enabled=false;velocity.getInstructions().clear();fields.tick(world,.05);
             require(velocity.getInstructions().isEmpty(),"Disabled pad sends no further player motion");
-            world.setBlock(roof.x,roof.y,roof.z,"Empty");
+            WorldAccess.set(world,roof.x,roof.y,roof.z,"Empty");
             require(Math.abs(LaboratoryFields.liftShaftTop(store,pad,206)-207)<1e-8,"Open shaft retains the configured range endpoint");
             reportMotion(player,new Vector3d(3,0,0),true,new Vector3d(1,0,0),false);store.tick(.05f);
             require(LevitationInputSystem.wantsToMove(store,player.ref()),"Fresh native movement intent is present before world cleanup");
@@ -258,7 +259,7 @@ public final class NativeLevitationVerification {
     private static void writeCell(WorldChunk chunk,Vector3i p,Cell cell){
         WorldAccess.section(chunk,p.y).set(p.x,p.y,p.z,cell.block(),cell.rotation(),cell.filler());
     }
-    private static void refreshHeights(WorldChunk chunk){for(int x=6;x<=10;x++)for(int z=6;z<=10;z++)WorldAccess.column(chunk).updateHeight(x,z);}
+    private static void refreshHeights(WorldChunk chunk){GenerationColumn.loaded(chunk).updateHeights();}
     private static void reportPosition(NativePlayerFixture player,Vector3d position){
         var store=player.store();var current=store.getComponent(player.ref(),TransformComponent.getComponentType()).getPosition();
         var delta=new Vector3d(position).sub(current);store.getComponent(player.ref(),PlayerInput.getComponentType()).queue(new PlayerInput.RelativeMovement(delta.x,delta.y,delta.z));
