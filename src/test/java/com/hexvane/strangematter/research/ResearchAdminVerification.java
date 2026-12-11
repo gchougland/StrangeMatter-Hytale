@@ -39,9 +39,11 @@ public final class ResearchAdminVerification {
             before=research.profile(player);otherBefore=research.profile(other);
             require(progression.complete(player,"knowledge_seeker"),"Unlocks fulfill the actual research-completion achievement");
             require(progression.complete(player,"anomaly_collector")&&progression.complete(player,"research_master"),"Unrelated scan and inventory achievements were earned");
-            var owner=new PlayerRef(null,player,"AdminResearchTest","en-US",null,null);
-            var oldPage=new ResearchMachinePage(owner,research,new Vector3i());
-            require(oldPage.reserve("admin-reset:0,0,0"),"Old experiment holds the actual researcher reservation");
+            // Since 0.8 a PlayerRef needs a running server; the page reservation checks run only there.
+            boolean live=com.hypixel.hytale.server.core.Options.getOptionSet()!=null;
+            var owner=live?new PlayerRef(null,player,"AdminResearchTest","en-US",null,null):null;
+            var oldPage=live?new ResearchMachinePage(owner,research,new Vector3i()):null;
+            if(live)require(oldPage.reserve("admin-reset:0,0,0"),"Old experiment holds the actual researcher reservation");
             long beforeGeneration=research.generation(player);
             int removed=research.reset(player);afterGeneration=research.generation(player);
             require(removed>0&&afterGeneration==beforeGeneration+1,"Reset advances the durable generation and clears earned topics");
@@ -50,12 +52,14 @@ public final class ResearchAdminVerification {
             progression.reconcileResearch(player,research.earnedNodes(player));
             require(!progression.complete(player,"knowledge_seeker"),"Research-derived completion is removed");
             require(progression.complete(player,"anomaly_collector")&&progression.complete(player,"research_master")&&progression.complete(player,"root"),"Scan, inventory and join achievements survive");
-            var currentPage=new ResearchMachinePage(owner,research,new Vector3i());
-            require(currentPage.reserve("admin-reset:0,0,0"),"Reset immediately releases the old reservation");
-            oldPage.onDismiss(null,null);
-            require(!research.acquire("admin-reset:other",player),"Late dismissal of the old page cannot release the new experiment");
-            currentPage.onDismiss(null,null);
-            require(!oldPage.reserve("admin-reset:stale"),"A pre-reset page cannot acquire another experiment");
+            if(live){
+                var currentPage=new ResearchMachinePage(owner,research,new Vector3i());
+                require(currentPage.reserve("admin-reset:0,0,0"),"Reset immediately releases the old reservation");
+                oldPage.onDismiss(null,null);
+                require(!research.acquire("admin-reset:other",player),"Late dismissal of the old page cannot release the new experiment");
+                currentPage.onDismiss(null,null);
+                require(!oldPage.reserve("admin-reset:stale"),"A pre-reset page cannot acquire another experiment");
+            }else System.out.println("SKIPPED: research page reservation checks need a live server.");
             var command=new StrangeMatterCommand(research,null,null,null,progression);
             var branch=command.getSubCommands().get("research");
             for(String name:List.of("unlock","note","reset")){

@@ -278,7 +278,7 @@ def preview():
     burner=read(ITEMS/'SM_Resonant_Burner.json');faces=render.item_faces(burner)
     render.render(faces,256).resize((64,64),Image.Resampling.LANCZOS).save(COMMON/burner['Icon']);entries.append(('Burner side dock',faces))
     render.contact(entries,ROOT/'docs/art/gadget-energy-set.png',cols=3,cell=360,views={'Resonant Battery Pack':{'yaw':155,'pitch':15}})
-    player=read(render.NATIVE/'Characters/Player_With_Face.blockymodel');body=render.model_faces(player,Image.open(render.NATIVE/'Characters/Player_Textures/Player_Greyscale.png'))
+    player=read(render.NATIVE/'Characters/Player.blockymodel');body=render.model_faces(player,Image.open(render.NATIVE/'Characters/Player_Textures/Player_Greyscale.png'))
     item=read(ITEMS/'SM_Resonant_Battery_Pack.json');fitted=render.attachment_faces(read(COMMON/item['Model']),Image.open(COMMON/item['Texture']),player)
     sheet=Image.new('RGBA',(1200,600),(17,25,42,255))
     for i,yaw in enumerate((0,145,220)):

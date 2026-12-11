@@ -42,7 +42,7 @@ def item_asset():
         'SubCategory': 'SM_FieldControl',
         'PlayerAnimationsId': 'Block', 'Quality': 'Uncommon', 'Tags': {'Type': ['StrangeMatter']},
         'BlockType': {
-            'Material': 'Solid', 'DrawType': 'Model', 'Opacity': 'Transparent',
+            'Material': 'Solid', 'DrawType': 'Model', 'Opacity': 'Transparent', 'RequiresAlphaBlending': True,
             'CustomModel': 'Blocks/StrangeMatter/anomaly_nullifier.blockymodel',
             'CustomModelTexture': [{'Texture': 'Blocks/StrangeMatter/anomaly_nullifier.png', 'Weight': 1}],
             'HitboxType': ITEM_ID, 'VariantRotation': 'NESW',

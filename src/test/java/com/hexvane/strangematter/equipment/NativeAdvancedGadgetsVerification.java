@@ -155,7 +155,7 @@ public final class NativeAdvancedGadgetsVerification {
                 require(creatureDisplacement.x>3&&creatureDisplacement.y>1&&creatureDisplacement.z>3&&creatureDisplacement.length()<7.1,"Creature throw follows upward diagonal at a controlled range: "+creatureDisplacement);
                 gravity.cleanup(world);
                 require(!effects.getActiveEffects().containsKey(index)&&store.getComponent(target,com.hypixel.hytale.server.core.entity.Frozen.getComponentType())==null,"World cleanup restores flight without a persistent freeze or lease");
-                var npc=store.getComponent(target,com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
+                var npc=store.getComponent(target,com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
                 require(npc.getRole().getActiveMotionController().getCombinedExternalVelocityLength()<.01,"Release clears any forced-flight impulse before restoring native gravity");
                 double releasedY=transform.getPosition().y;for(int i=0;i<8;i++)store.tick(.05f);
                 require(transform.getPosition().y<releasedY-.2,"Released creature resumes native falling instead of remaining suspended");
@@ -199,7 +199,7 @@ public final class NativeAdvancedGadgetsVerification {
             try{
                 store.tick(.01f);var support=store.getComponent(target,supportType);
                 require(support!=null&&cacheField.get(support)==null,"Natural "+role+" role reproduces an absent attitude cache after native initialization");
-                var npc=store.getComponent(target,com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());var motion=npc.getRole().getActiveMotionController();
+                var npc=store.getComponent(target,com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());var motion=npc.getRole().getActiveMotionController();
                 double nativeGravity=motion.getGravity();require(nativeGravity>0,"Bird fixture uses native flight gravity");
                 if(role.equals("Crow")){
                     // Arc's first query must also be safe when gravity never initialized this NPC.
@@ -299,13 +299,13 @@ public final class NativeAdvancedGadgetsVerification {
             // Chunk reload decodes a new NPC/Role. Reusing the removed holder would retain the
             // old role's cached references and take RoleBuilderSystem's partial-load shortcut.
             var decoded=registry.deserialize(registry.serialize(holder));
-            require(decoded!=null&&decoded.getComponent(com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType()).getRole()==null,"Real native entity codec reconstructs the NPC rather than retaining an unloaded cached role");
+            require(decoded!=null&&decoded.getComponent(com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType()).getRole()==null,"Real native entity codec reconstructs the NPC rather than retaining an unloaded cached role");
             target=store.addEntity(decoded,com.hypixel.hytale.component.AddReason.LOAD);
             require(target!=null&&target.isValid(),"Native creature can reload after its carrying world reference unloads");
             effects=store.getComponent(target,EffectControllerComponent.getComponentType());double unloadedY=store.getComponent(target,TransformComponent.getComponentType()).getPosition().y;
             for(int i=0;i<10;i++)store.tick(.05f);
             require(!effects.getActiveEffects().containsKey(index)&&store.getComponent(target,com.hypixel.hytale.server.core.entity.Frozen.getComponentType())==null,"Unloaded creature's finite lease expires after reload without a persistent freeze");
-            require(store.getComponent(target,TransformComponent.getComponentType()).getPosition().y<unloadedY-.2,"Reloaded creature returns to native falling without a gadget refresh: before="+unloadedY+", after="+store.getComponent(target,TransformComponent.getComponentType()).getPosition()+", velocity="+store.getComponent(target,com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType()).getRole().getActiveMotionController().getExternalVelocity());
+            require(store.getComponent(target,TransformComponent.getComponentType()).getPosition().y<unloadedY-.2,"Reloaded creature returns to native falling without a gadget refresh: before="+unloadedY+", after="+store.getComponent(target,TransformComponent.getComponentType()).getPosition()+", velocity="+store.getComponent(target,com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType()).getRole().getActiveMotionController().getExternalVelocity());
             store.getComponent(player.ref(),HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(eye,AdvancedGadgetTargeting.center(target,store)));
             tool=new ItemStack(GraviticManipulator.ITEM,1);player.hotbar().setItemStackForSlot((short)0,tool,false);gravity.interact(player.owner(),store,player.hotbar(),(short)0,tool,"gravity_grab");
             require(effects.getActiveEffects().containsKey(index),"Creature can be acquired again after its unload lease expired");

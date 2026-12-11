@@ -136,7 +136,7 @@ public final class NativeAnomalyMemoriesVerification {
         var writer=new DiskUniverseResourceStorage(directory,Universe.get().getStorageManager(),true);writer.save(type,source).get(10,TimeUnit.SECONDS);
         require(Files.size(directory.resolve(type.getId()+".json"))>0,"Native universe resource writer persists the actual Memories resource");
         var restored=new DiskUniverseResourceStorage(directory,Universe.get().getStorageManager(),true).loadAll(List.of(type)).get(type);
-        var expected=plugin.getRecordedMemories();require(restored!=source&&((Set<Memory>)fieldValue(restored,"memories")).equals(expected),"Fresh native disk resource decode restores the complete global memory set");
+        var expected=plugin.getRecordedMemories();require(restored!=source&&((com.hypixel.hytale.builtin.adventure.memories.memories.MemorySet)fieldValue(restored,"memories")).getMemories().equals(expected),"Fresh native disk resource decode restores the complete global memory set");
         var current=MemoriesPlugin.class.getDeclaredField("recordedMemories");current.setAccessible(true);var previous=current.get(plugin);
         try{current.set(plugin,restored);require(!AnomalyMemories.collect(world,player.owner(),field(world,AnomalyType.GRAVITY,player.store().getComponent(player.ref(),TransformComponent.getComponentType()).getPosition())),"Freshly reloaded global records still prevent recollection");}
         finally{current.set(plugin,previous);}

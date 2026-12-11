@@ -33,7 +33,7 @@ def geometry(model,rotation=I,position=(0,0,0)):
             walk(n.get('children',[]),r,p)
     walk(model['nodes'],rotation,position);return points,bones
 def player():
-    relative='Common/Characters/Player_With_Face.blockymodel';p=ROOT.parent/'HytaleSourceCode/hytale-shared-source/HytaleAssets'/relative
+    relative='Common/Characters/Player.blockymodel';p=ROOT.parent/'HytaleSourceCode/hytale-shared-source/HytaleAssets'/relative
     if p.exists():return read(p)
     p=Path(os.environ.get('APPDATA',''))/'Hytale/install/release/package/game/latest/Assets.zip'
     if p.exists():

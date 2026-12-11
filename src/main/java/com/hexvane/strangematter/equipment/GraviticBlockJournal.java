@@ -104,7 +104,7 @@ final class GraviticBlockJournal {
     boolean allowedBreak(World world,Ref<EntityStore> owner,ItemStack item,Vector3i pos){
         pos=origin(world,pos);var type=pos==null?null:WorldAccess.blockType(world,pos.x,pos.y,pos.z);
         if(pos==null||!world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(type)||!eligible(world,pos)||reserved(world,pos)||moveBlocked.test(world,pos))return false;
-        var event=new BreakBlockEvent(item,new Vector3i(pos),type);
+        var event=new BreakBlockEvent(world.getChunkStore(),item,new Vector3i(pos),type);
         world.getEntityStore().getStore().invoke(owner,event);
         return !event.isCancelled()&&event.getTargetBlock().equals(pos)&&eligible(world,pos);
     }
@@ -142,7 +142,7 @@ final class GraviticBlockJournal {
             if(owner!=null&&owner.isValid()&&owner.getStore()==world.getEntityStore().getStore()){
                 if(!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed())continue;
                 var itemId=BlockType.getAssetMap().getAsset(r.block()).getItem();
-                var event=new PlaceBlockEvent(itemId==null?null:new ItemStack(itemId.getId(),1),cell.pos(),RotationTuple.get(r.rotation()));
+                var event=new PlaceBlockEvent(world.getChunkStore(),itemId==null?null:new ItemStack(itemId.getId(),1),cell.pos(),RotationTuple.get(r.rotation()));
                 checkingPermission=true;try{world.getEntityStore().getStore().invoke(owner,event);}finally{checkingPermission=false;}
                 if(event.isCancelled()||!event.getTargetBlock().equals(cell.pos())||event.getRotation().index()!=r.rotation()||!empty(world,cell,r))continue;
             }else if(!cell.equals(r.source()))continue; // Offline recovery can only undo its previously authorized removal.

@@ -37,13 +37,12 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.systems.RoleChangeSystem;
 import org.joml.Vector3d;
@@ -198,7 +197,7 @@ final class HytaleAnomalyEffects {
         int cause=DamageCause.getAssetMap().getIndex("SM_Energetic_Rift");
         if(cause<0 || ref==null || !ref.isValid() || ref.getStore()!=store) return false;
         var player=store.getComponent(ref,Player.getComponentType());
-        if(player==null && store.getComponent(ref,NPCEntity.getComponentType())==null) return false;
+        if(player==null && store.getComponent(ref,NPCComponent.getComponentType())==null) return false;
         // Creative and a worn hat remain immune, while visible contact still shows that an
         // ungrounded field is alive. Native spawn protection/Invulnerable can also cancel damage.
         boolean immune=player!=null && (player.getGameMode()==GameMode.Creative || protectedBy(world,ref,"SM_Tinfoil_Hat"));
@@ -227,7 +226,7 @@ final class HytaleAnomalyEffects {
                         thoughts.expose(world,ref,duration,t==null?0:Math.max(0,1-Math.sqrt(a.distanceSquared(t.getPosition()))/6));
                     }
                 }
-            } else if(p==null && store.getComponent(ref,NPCEntity.getComponentType())!=null) {
+            } else if(p==null && store.getComponent(ref,NPCComponent.getComponentType())!=null) {
                 ModelAsset asset=ModelAsset.getAssetMap().getAsset(DISGUISES[random.nextInt(DISGUISES.length)]);
                 if(asset!=null) temporaryModel(world,a.id,ref,Model.createUnitScaleModel(asset),5);
                 ownedEffect(world,a,ref,"SM_Cognitive_Dissonance");
@@ -283,8 +282,8 @@ final class HytaleAnomalyEffects {
         var store=world.getEntityStore().getStore();
         boolean changed=false;
         for(var ref:entities(world,a)) {
-            if(!ref.isValid() || store.getComponent(ref,NPCEntity.getComponentType())==null) continue;
-            var npc=store.getComponent(ref,NPCEntity.getComponentType());
+            if(!ref.isValid() || store.getComponent(ref,NPCComponent.getComponentType())==null) continue;
+            var npc=store.getComponent(ref,NPCComponent.getComponentType());
             var uuid=store.getComponent(ref,UUIDComponent.getComponentType());
             var transition=TemporalRoles.transition(npc.getRoleName());
             if(uuid!=null && npc.getRole()!=null && transition.isPresent()) {
@@ -309,7 +308,7 @@ final class HytaleAnomalyEffects {
             var entry=iterator.next();var age=entry.getValue();if(!age.world.equals(world.getName()))continue;
             var ref=world.getEntityStore().getRefFromUUID(entry.getKey());
             if(ref==null || !ref.isValid())continue;
-            var npc=store.getComponent(ref,NPCEntity.getComponentType());if(npc==null || npc.getRole()==null)continue;
+            var npc=store.getComponent(ref,NPCComponent.getComponentType());if(npc==null || npc.getRole()==null)continue;
             String current=npc.getRoleName();
             if(current.equals(age.adultRole)) {iterator.remove();changed=true;continue;}
             // Preserve taming performed while young; don't turn a newly tamed calf back into a wild cow.
@@ -345,7 +344,7 @@ final class HytaleAnomalyEffects {
         });
         for(var ref:entities(world,a)) if(ref.isValid()) {
             if(store.getComponent(ref,Player.getComponentType())!=null) ownedEffect(world,a,ref,"SM_Shadow_Veil");
-            else if(store.getComponent(ref,NPCEntity.getComponentType())!=null) {
+            else if(store.getComponent(ref,NPCComponent.getComponentType())!=null) {
                 ownedEffect(world,a,ref,"SM_Shadow_Shelter");
                 var controller=store.getComponent(ref,EffectControllerComponent.getComponentType());
                 int burning=EntityEffect.getAssetMap().getIndex("Burn");
@@ -413,7 +412,7 @@ final class HytaleAnomalyEffects {
         return result!=CollisionModule.VALIDATE_INVALID && (result&CollisionModule.VALIDATE_ON_GROUND)!=0;
     }
     static Vector3d safeSurface(World world,int x,int z) {
-        WorldChunk chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));
+        var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));
         if(chunk==null) return null;
         int y=WorldAccess.height(chunk,x,z)+1;
         if(y<2 || y>315 || WorldAccess.block(chunk,x,y,z)!=0 || WorldAccess.block(chunk,x,y+1,z)!=0 || WorldAccess.fluid(chunk,x,y,z)!=0 || WorldAccess.fluid(chunk,x,y+1,z)!=0) return null;
@@ -442,7 +441,7 @@ final class HytaleAnomalyEffects {
             case ECHOING_SHADOW->"SM_Shade_Shard_Ore";case THOUGHTWELL->"SM_Insight_Shard_Ore";
         };
     }
-    void terrainGenerated(WorldChunk chunk,AnomalyRecord a,Random random,AnomalyGenerationSettings settings) {terrainGenerated(GenerationColumn.loaded(chunk),a,random,settings);}
+    void terrainGenerated(WorldAccess.LoadedColumn chunk,AnomalyRecord a,Random random,AnomalyGenerationSettings settings) {terrainGenerated(GenerationColumn.loaded(chunk),a,random,settings);}
     void terrainGenerated(GenerationColumn terrain,AnomalyRecord a,Random random,AnomalyGenerationSettings settings) {
         AnomalyTerrainPatches.generate(terrain,a,random,settings);
     }

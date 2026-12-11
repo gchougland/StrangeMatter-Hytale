@@ -19,7 +19,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntitySta
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import java.nio.file.Files;
 import java.util.*;
@@ -51,7 +51,7 @@ public final class NativeAnomalySuppressionVerification {
             store.tick(.05f);float before=health(player);service.tick(world,.05);store.tick(.05f);
             require(health(player)==before&&!has(player,"SM_Cognitive_Dissonance")&&!has(player,"SM_Shadow_Veil"),"Two nullifiers prevent scheduled damage, cognitive haze and shadow veil");
             require(!summoned.isValid()&&cow.isValid()&&!shadow.shadowMobs.contains(summonId),"Suppression removes only this field's tracked shadow summon, without removing an ordinary animal");
-            require("Cow".equals(store.getComponent(cow,NPCEntity.getComponentType()).getRoleName()),"Suppressed temporal field performs no juvenile role transition");
+            require("Cow".equals(store.getComponent(cow,NPCComponent.getComponentType()).getRoleName()),"Suppressed temporal field performs no juvenile role transition");
             for(var field:fields.values()){
                 require(field.primary<0&&field.active()&&field.scannable(),"Suppressed "+field.type+" retains its identity while its gameplay schedule stays unexecuted");
                 String ambient=field.particleId()+(field.type==AnomalyType.WARP_GATE?"_Closed":"");
@@ -153,7 +153,7 @@ public final class NativeAnomalySuppressionVerification {
     private static float health(NativePlayerFixture player){return player.store().getComponent(player.ref(),EntityStatMap.getComponentType()).get(DefaultEntityStatTypes.getHealth()).get();}
     private static void requireRole(World world,UUID identity,String expected,String message){
         var ref=world.getEntityStore().getRefFromUUID(identity);
-        var npc=ref!=null&&ref.isValid()?world.getEntityStore().getStore().getComponent(ref,NPCEntity.getComponentType()):null;
+        var npc=ref!=null&&ref.isValid()?world.getEntityStore().getStore().getComponent(ref,NPCComponent.getComponentType()):null;
         String actual=npc==null?"missing":npc.getRoleName();
         require(expected.equals(actual),message+"; UUID="+identity+", expected="+expected+", actual="+actual+", ref="+ref);
     }

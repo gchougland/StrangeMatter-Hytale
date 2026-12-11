@@ -52,7 +52,7 @@ public final class NativePowerDiagnosticsVerification {
 
     public static void verify(World world,ResearchService research)throws Exception{
         world.debugAssertInTickingThread();
-        require(WorldAccess.holds(world,Y+20),"Diagnostic fixture fits in the native world height");
+        require(WorldAccess.holds(world,0,Y+20,0),"Diagnostic fixture fits in the native world height");
         require(WorldAccess.loaded(world,ChunkUtil.indexChunk(0,0))!=null&&WorldAccess.loaded(world,ChunkUtil.indexChunk(1,0))!=null,
                 "Diagnostic fixture begins with both seam columns already ticking");
         Path path=Files.createTempDirectory("sm-native-power-diagnostic-");
@@ -226,7 +226,7 @@ public final class NativePowerDiagnosticsVerification {
             holders.put(state.key(),new HolderState(ref,component,component==null?null:FactoryComponent.CODEC.encode(component,new ExtraInfo()).asDocument().toJson()));
         }
         var chunks=new TreeMap<Long,String>();for(long index:world.getChunkStore().getChunkIndexes().toLongArray()){
-            var chunk=WorldAccess.inMemory(world,index);if(chunk==null)continue;var flags=new StringBuilder();for(var flag:ChunkFlag.values())flags.append(flag).append('=').append(chunk.is(flag)).append(';');
+            var chunk=WorldAccess.inMemory(world,index);if(chunk==null)continue;var flags=new StringBuilder();for(var flag:ChunkFlag.values())flags.append(flag).append('=').append(chunk.chunk().is(flag)).append(';');
             var ref=world.getChunkStore().getChunkSectionReference(chunk.getX(),Math.floorDiv(Y,ChunkUtil.SIZE),chunk.getZ());
             if(ref!=null&&ref.isValid()){var section=ref.getStore().getComponent(ref,ChunkSection.getComponentType());flags.append("section=").append(ref).append(';').append(section.needsSaving()).append(';').append(section.isSaving());}
             chunks.put(index,flags.toString());

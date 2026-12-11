@@ -15,7 +15,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.damage.*;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import java.util.*;
 
@@ -29,7 +29,7 @@ final class ArcProjector {
                 ||store.getComponent(target,DeathComponent.getComponentType())!=null
                 ||store.getComponent(target,Invulnerable.getComponentType())!=null
                 ||store.getComponent(target,NPCMountComponent.getComponentType())!=null)return false;
-        var npc=store.getComponent(target,NPCEntity.getComponentType());if(npc==null||!npc.getCanCauseDamage(attacker,store))return false;
+        var npc=store.getComponent(target,NPCComponent.getComponentType());if(npc==null||!npc.getCanCauseDamage(target,attacker,store))return false;
         var effects=store.getComponent(target,EffectControllerComponent.getComponentType());if(effects!=null&&effects.isInvulnerable())return false;
         var attitude=AdvancedGadgetTargeting.attitude(target,attacker,store);if(attitude==null)return false;
         return chain?attitude==Attitude.HOSTILE:attitude!=Attitude.FRIENDLY&&attitude!=Attitude.REVERED&&attitude!=Attitude.IGNORE;

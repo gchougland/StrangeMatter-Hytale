@@ -28,7 +28,7 @@ import com.hypixel.hytale.server.core.universe.world.events.ChunkPreLoadProcessE
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import org.joml.Vector3d;
 import java.io.*;
@@ -163,7 +163,7 @@ public final class ScientistService {
             if(!state.spawned)spawn(world,state,new Vector3d(state.x+5.832658,state.y+1,state.z+2.335622));
             if(state.entity==null)continue;
             var ref=world.getEntityStore().getRefFromUUID(state.entity);if(ref==null||!ref.isValid())continue;
-            var npc=store.getComponent(ref,NPCEntity.getComponentType());if(npc==null||!ROLE.equals(npc.getRoleName()))continue;
+            var npc=store.getComponent(ref,NPCComponent.getComponentType());if(npc==null||!ROLE.equals(npc.getRoleName()))continue;
             // The former stationary role omitted LeashPos from native saves. Its
             // default zero vector is not the laboratory home; preserve all valid homes.
             if(npc.getLeashPoint().lengthSquared()==0)
@@ -217,7 +217,7 @@ public final class ScientistService {
         var merchant=world.getEntityStore().getRefFromUUID(state.entity);var ref=player.getReference();
         if(merchant==null||!merchant.isValid()||ref==null||!ref.isValid())return false;
         var a=store.getComponent(merchant,TransformComponent.getComponentType());var b=store.getComponent(ref,TransformComponent.getComponentType());
-        var npc=store.getComponent(merchant,NPCEntity.getComponentType());
+        var npc=store.getComponent(merchant,NPCComponent.getComponentType());
         return npc!=null&&ROLE.equals(npc.getRoleName())&&a!=null&&b!=null&&a.getPosition().distanceSquared(b.getPosition())<=36;
     }
     public synchronized String trade(UUID identity,PlayerRef player,Store<EntityStore> store,String offerId) {

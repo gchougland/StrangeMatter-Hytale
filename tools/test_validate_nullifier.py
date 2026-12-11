@@ -13,7 +13,11 @@ class NullifierTests(unittest.TestCase):
         validator.validate_model(model,validator.png(validator.BASE))
 
     def test_bad_uv_and_missing_animation_binding_are_rejected(self):
-        model=validator.read(validator.MODEL);model['nodes'][0]['shape']['textureLayout']['front']['offset']['x']=99999
+        model=validator.read(validator.MODEL)
+        def walk(ns):
+            for n in ns:yield n;yield from walk(n.get('children',[]))
+        layout=next(n['shape']['textureLayout'] for n in walk(model['nodes']) if n.get('shape',{}).get('textureLayout'))
+        next(iter(layout.values()))['offset']['x']=99999
         with self.assertRaisesRegex(AssertionError,'UV rectangle escapes'):
             validator.validate_model(model,validator.png(validator.BASE))
         animation=validator.read(validator.ANIMATION)

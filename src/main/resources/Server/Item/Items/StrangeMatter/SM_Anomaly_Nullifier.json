@@ -21,6 +21,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
+    "RequiresAlphaBlending": true,
     "CustomModel": "Blocks/StrangeMatter/anomaly_nullifier.blockymodel",
     "CustomModelTexture": [
       {

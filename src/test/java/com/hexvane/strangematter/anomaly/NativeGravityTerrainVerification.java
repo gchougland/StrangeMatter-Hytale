@@ -71,13 +71,13 @@ public final class NativeGravityTerrainVerification {
             for(var r:receipts)for(var cell:r.cells())require(WorldAccess.blockType(world,cell.x(),cell.y(),cell.z()).getId().equals(cell.block()),"All source blocks restore exactly once the footprint is clear");
             var checkpointCell=receipts.getFirst().cells().getFirst();var checkpointPos=new Vector3i(checkpointCell.x(),checkpointCell.y(),checkpointCell.z());
             var checkpointBlock=WorldAccess.blockType(world,checkpointPos.x,checkpointPos.y,checkpointPos.z);
-            var breaking=new BreakBlockEvent(null,checkpointPos,checkpointBlock);
+            var breaking=new BreakBlockEvent(world.getChunkStore(),null,checkpointPos,checkpointBlock);
             new GravityTerrainEvents.Break(terrain).handle(0,null,store,null,breaking);
-            var damaging=new DamageBlockEvent(null,checkpointPos,checkpointBlock,0,1);
+            var damaging=new DamageBlockEvent(world.getChunkStore(),null,checkpointPos,checkpointBlock,0,1);
             new GravityTerrainEvents.Damage(terrain).handle(0,null,store,null,damaging);
             require(breaking.isCancelled()&&damaging.isCancelled(),"Native break and damage handlers protect restored cells until the save checkpoint completes");
             save.complete(null);terrain.tick(world,List.of(),.05);require(terrain.receipts().isEmpty(),"Acknowledged native terrain snapshot permits durable receipt retirement");
-            breaking=new BreakBlockEvent(null,checkpointPos,checkpointBlock);new GravityTerrainEvents.Break(terrain).handle(0,null,store,null,breaking);
+            breaking=new BreakBlockEvent(world.getChunkStore(),null,checkpointPos,checkpointBlock);new GravityTerrainEvents.Break(terrain).handle(0,null,store,null,breaking);
             require(!breaking.isCancelled(),"Receipt protection ends after acknowledged retirement");
             var cornerReceipt=new GravityTerrain.Receipt(UUID.randomUUID(),source.id,world.getName(),13,84,13,List.of(new GravityTerrain.Cell(13,84,13,"Rock_Stone")));
             WorldAccess.set(world,14,84,13,"Rock_Stone");
@@ -113,7 +113,7 @@ public final class NativeGravityTerrainVerification {
             var consumedType=WorldAccess.blockType(world,consumed.x(),consumed.y(),consumed.z());
             WorldAccess.set(world,consumed.x(),consumed.y(),consumed.z(),"Empty");retryTerrain.tick(world,List.of(),.05);
             require(WorldAccess.block(world,consumed.x(),consumed.y(),consumed.z())==0,"Failed save retry does not replenish a cell already restored in this process");
-            new GravityTerrainEvents.EnvironmentBreak(retryTerrain).handle(store,null,new EnvironmentBreakBlockEvent(consumedPos,consumedType));
+            new GravityTerrainEvents.EnvironmentBreak(retryTerrain).handle(store,null,new EnvironmentBreakBlockEvent(world.getChunkStore(),consumedPos,consumedType));
             var afterDestruction=new GravityTerrain(retryDirectory,w->CompletableFuture.completedFuture(null));
             require(afterDestruction.receipts().stream().flatMap(r->r.cells().stream()).noneMatch(c->c.x()==consumed.x()&&c.y()==consumed.y()&&c.z()==consumed.z()),"Environmental consumption is removed from the durable receipt before restart");
             afterDestruction.tick(world,List.of(),.05);afterDestruction.tick(world,List.of(),.05);
@@ -122,7 +122,7 @@ public final class NativeGravityTerrainVerification {
 
             var placedDirectory=Files.createTempDirectory("sm-native-gravity-placed-");var edited=new GravityTerrain(placedDirectory,w->CompletableFuture.completedFuture(null));
             var placementHandler=new GravityTerrainEvents.Place(edited);
-            for(var r:receipts){var c=r.cells().getFirst();var event=new PlaceBlockEvent(new ItemStack(c.block(),1),new Vector3i(c.x(),c.y(),c.z()),RotationTuple.NONE);placementHandler.handle(0,null,store,null,event);require(!event.isCancelled(),"Raw natural block placement is allowed and recorded");}
+            for(var r:receipts){var c=r.cells().getFirst();var event=new PlaceBlockEvent(world.getChunkStore(),new ItemStack(c.block(),1),new Vector3i(c.x(),c.y(),c.z()),RotationTuple.NONE);placementHandler.handle(0,null,store,null,event);require(!event.isCancelled(),"Raw natural block placement is allowed and recorded");}
             var editedReloaded=new GravityTerrain(placedDirectory,w->CompletableFuture.completedFuture(null));editedReloaded.tick(world,List.of(source),.05);
             require(editedReloaded.parts().isEmpty(),"Native player placements remain excluded from terrain lifting after receipt-file reload");
             var built=new GravityTerrain(Files.createTempDirectory("sm-native-gravity-built-"),w->CompletableFuture.completedFuture(null));

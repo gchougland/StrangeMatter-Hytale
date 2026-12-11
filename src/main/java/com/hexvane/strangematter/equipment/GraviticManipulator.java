@@ -24,7 +24,7 @@ import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import java.nio.file.Path;
 import java.util.*;
@@ -44,7 +44,7 @@ final class GraviticManipulator {
     GraviticManipulator(GraviticBlockJournal blocks,GadgetHudService hud){this.blocks=blocks;this.hud=hud;}
     static boolean largeOrBoss(Store<EntityStore> store,Ref<EntityStore> target){
         var bounds=store.getComponent(target,BoundingBox.getComponentType());if(bounds!=null){var b=bounds.getBoundingBox();if(b.max.x-b.min.x>2.5||b.max.z-b.min.z>2.5||b.max.y-b.min.y>3.5)return true;}
-        var npc=store.getComponent(target,NPCEntity.getComponentType());var name=npc==null?"":npc.getRoleName();return name!=null&&(name.toLowerCase(Locale.ROOT).contains("boss")||name.toLowerCase(Locale.ROOT).contains("golem"));
+        var npc=store.getComponent(target,NPCComponent.getComponentType());var name=npc==null?"":npc.getRoleName();return name!=null&&(name.toLowerCase(Locale.ROOT).contains("boss")||name.toLowerCase(Locale.ROOT).contains("golem"));
     }
     private boolean eligible(Store<EntityStore> store,Ref<EntityStore> owner,Ref<EntityStore> target){
         if(target==null||!target.isValid()||target.getStore()!=store||target.equals(owner)||store.getComponent(target,Player.getComponentType())!=null
@@ -54,8 +54,8 @@ final class GraviticManipulator {
                 ||(store.getComponent(target,Intangible.getComponentType())!=null&&store.getComponent(target,ItemComponent.getComponentType())==null)
                 ||store.getComponent(target,NPCMountComponent.getComponentType())!=null||store.getComponent(target,KnockbackComponent.getComponentType())!=null||store.getComponent(target,Velocity.getComponentType())==null||largeOrBoss(store,target))return false;
         if(holds.values().stream().anyMatch(h->h.target.equals(target))||flights.stream().anyMatch(h->h.target.equals(target)))return false;
-        var npc=store.getComponent(target,NPCEntity.getComponentType());
-        if(npc!=null){if(!npc.getCanCauseDamage(owner,store))return false;var attitude=AdvancedGadgetTargeting.attitude(target,owner,store);if(attitude==null||attitude==Attitude.FRIENDLY||attitude==Attitude.REVERED)return false;}
+        var npc=store.getComponent(target,NPCComponent.getComponentType());
+        if(npc!=null){if(!npc.getCanCauseDamage(target,owner,store))return false;var attitude=AdvancedGadgetTargeting.attitude(target,owner,store);if(attitude==null||attitude==Attitude.FRIENDLY||attitude==Attitude.REVERED)return false;}
         else if(store.getComponent(target,ItemComponent.getComponentType())==null)return false;
         var effects=store.getComponent(target,EffectControllerComponent.getComponentType());
         if(effects!=null){if(effects.isInvulnerable())return false;for(String id:List.of(EFFECT,"SM_Stasis_Hold")){int index=EntityEffect.getAssetMap().getIndex(id);if(index>=0&&effects.getActiveEffects().containsKey(index))return false;}}
@@ -130,7 +130,7 @@ final class GraviticManipulator {
         if(!controller.addEffect(hold.target,effect,.35f,OverlapBehavior.OVERWRITE,store))return false;hold.activeEffect=controller.getActiveEffects().get(index);GraviticFlightSuspension.track(hold.target,hold.activeEffect);suspendMotion(hold,store);cancelAttacks(hold,store);return true;
     }
     private void cancelAttacks(Hold hold,Store<EntityStore> store){
-        if(hold.block!=null||store.getComponent(hold.target,NPCEntity.getComponentType())==null)return;
+        if(hold.block!=null||store.getComponent(hold.target,NPCComponent.getComponentType())==null)return;
         var manager=store.getComponent(hold.target,InteractionModule.get().getInteractionManagerComponent());if(manager==null)return;
         for(var chain:List.copyOf(manager.getChains().values()))switch(chain.getType()){
             case Primary,Secondary,Ability1,Ability2,Ability3->manager.cancelChains(chain);
@@ -170,12 +170,12 @@ final class GraviticManipulator {
      */
     private static void suspendMotion(Hold hold,Store<EntityStore> store){
         var velocity=store.getComponent(hold.target,Velocity.getComponentType());if(velocity!=null)velocity.setZero();
-        var npc=store.getComponent(hold.target,NPCEntity.getComponentType());if(npc==null||npc.getRole()==null)return;
+        var npc=store.getComponent(hold.target,NPCComponent.getComponentType());if(npc==null||npc.getRole()==null)return;
         var motion=npc.getRole().getActiveMotionController();if(motion==null)return;
         motion.clearExternalForces();motion.setVelocity(new Vector3d(0,.00001,0),null,true);
     }
     private static void restoreMotion(Hold hold,Store<EntityStore> store){
-        var npc=store.getComponent(hold.target,NPCEntity.getComponentType());if(npc==null||npc.getRole()==null)return;
+        var npc=store.getComponent(hold.target,NPCComponent.getComponentType());if(npc==null||npc.getRole()==null)return;
         var motion=npc.getRole().getActiveMotionController();if(motion==null)return;
         motion.clearExternalForces();
         var velocity=store.getComponent(hold.target,Velocity.getComponentType());if(velocity!=null)velocity.setZero();

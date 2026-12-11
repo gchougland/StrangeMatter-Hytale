@@ -1,7 +1,5 @@
 package com.hexvane.strangematter.anomaly;
 
-import com.hypixel.hytale.server.core.universe.world.chunk.palette.ShortBytePalette;
-import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.LegacyHeightmap;
 import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hexvane.strangematter.worldgen.GenerationColumn;
@@ -13,10 +11,10 @@ import java.util.*;
 
 /** Compares full native blocks and subsequent RNG state with the former repeated-scan terrain pass. */
 final class NativeAnomalyGenerationBalanceVerification {
-    private static final int MIN=4,MAX=12,GROUND=80;
-    static void verify(WorldChunk chunk){
-        var terrain=GenerationColumn.loaded(chunk);int[] original=snapshot(chunk);short[] heights=new short[81];int cell=0;
-        for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)heights[cell++]=(short)terrain.height(x,z);
+    /** TOP: the fixture also clears the air above GROUND, so a native height rescan finds GROUND as the top. */
+    private static final int MIN=4,MAX=12,GROUND=80,TOP=128;
+    static void verify(WorldAccess.LoadedColumn chunk){
+        var terrain=GenerationColumn.loaded(chunk);int[] original=snapshot(chunk);
         var field=new AnomalyRecord(UUID.randomUUID(),AnomalyType.GRAVITY,WorldAccess.world(chunk).getName(),new Vector3d(8.5,82,8.5),true);
         long oldReads=0,newReads=0;int oldResonite=0,newResonite=0,oldShards=0,newShards=0;
         try {
@@ -42,31 +40,28 @@ final class NativeAnomalyGenerationBalanceVerification {
             require(ratio>.63&&ratio<.77,"Fixed-seed resonite output is approximately thirty percent lower: "+ratio);
             require(shardRatio>.88&&shardRatio<1.12,"Shard density remains unchanged within deterministic sampling variance: "+shardRatio);
         }finally{
-            restore(chunk,original);heights(chunk,heights);
+            restore(chunk,original);rescanHeights(chunk);
         }
         System.out.println("NATIVE_ANOMALY_GENERATION_BALANCE_VERIFICATION_PASSED: 16 exact native block/RNG comparisons; unsuitable-geology reads "+oldReads+"→"+newReads+"; 128-field resonite "+oldResonite+"→"+newResonite+", shard "+oldShards+"→"+newShards+"; protected geology and both-resource guarantees.");
     }
-    private static void prepare(WorldChunk chunk,boolean noRock){
+    private static void prepare(WorldAccess.LoadedColumn chunk,boolean noRock){
         int air=index("Empty"),soil=index("Soil_Sand"),rock=index("Rock_Sandstone"),brick=index("Rock_Sandstone_Brick"),ore=index("Ore_Iron_Stone"),bedrock=index("Rock_Bedrock");
         for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++){
-            for(int y=1;y<=GROUND;y++){
-                int id=noRock?soil:y>=79?soil:y>=61?air:y==55?brick:y==54?ore:y==53?bedrock:y==40?soil:y==30?air:rock;
+            for(int y=1;y<=TOP;y++){
+                int id=y>GROUND?air:noRock?soil:y>=79?soil:y>=61?air:y==55?brick:y==54?ore:y==53?bedrock:y==40?soil:y==30?air:rock;
                 WorldAccess.section(chunk,y).set(x,y,z,id,0,0);
             }
         }
-        var tops=new short[81];Arrays.fill(tops,(short)GROUND);heights(chunk,tops);
+        rescanHeights(chunk);
+        for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)require(GenerationColumn.loaded(chunk).height(x,z)==GROUND,"Native height rescan finds the fixture ground at "+x+","+z);
     }
-    /** Native height tracking has no single-column setter: import a copy of the map with the fixture tops replaced. */
-    private static void heights(WorldChunk chunk,short[] tops){
+    /** 0.8: rebuild the column's tops from its blocks, on either heightmap backend (legacy column or cubic tree). */
+    private static void rescanHeights(WorldAccess.LoadedColumn chunk){
         var ref=chunk.getReference();var column=ref.getStore().getComponent(ref,HeightmapColumn.getComponentType());
-        if(!(column.getHeightmap() instanceof LegacyHeightmap map))throw new AssertionError("Fixture expects a classic column heightmap");
-        var palette=new ShortBytePalette(Short.MIN_VALUE);
-        for(int x=0;x<32;x++)for(int z=0;z<32;z++){int y=map.getHeight(x,z);palette.set(x,z,y==HeightmapColumn.NO_HEIGHT?Short.MIN_VALUE:(short)y);}
-        int cell=0;for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++){short y=tops[cell++];palette.set(x,z,y<0?Short.MIN_VALUE:y);}
-        map.importFrom(new LegacyHeightmap(palette));
+        column.rebuild(WorldAccess.world(chunk).getChunkStore());
     }
-    private static int[] snapshot(WorldChunk chunk){var out=new int[81*GROUND*3];int i=0;for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)for(int y=1;y<=GROUND;y++){out[i++]=WorldAccess.block(chunk,x,y,z);out[i++]=WorldAccess.rotation(chunk,x,y,z);out[i++]=WorldAccess.filler(chunk,x,y,z);}return out;}
-    private static void restore(WorldChunk chunk,int[] blocks){int i=0;for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)for(int y=1;y<=GROUND;y++)WorldAccess.section(chunk,y).set(x,y,z,blocks[i++],blocks[i++],blocks[i++]);}
+    private static int[] snapshot(WorldAccess.LoadedColumn chunk){var out=new int[81*TOP*3];int i=0;for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)for(int y=1;y<=TOP;y++){out[i++]=WorldAccess.block(chunk,x,y,z);out[i++]=WorldAccess.rotation(chunk,x,y,z);out[i++]=WorldAccess.filler(chunk,x,y,z);}return out;}
+    private static void restore(WorldAccess.LoadedColumn chunk,int[] blocks){int i=0;for(int x=MIN;x<=MAX;x++)for(int z=MIN;z<=MAX;z++)for(int y=1;y<=TOP;y++)WorldAccess.section(chunk,y).set(x,y,z,blocks[i++],blocks[i++],blocks[i++]);}
     private static int index(String id){int value=BlockType.getAssetMap().getIndex(id);require(value>=0,"Native fixture asset "+id);return value;}
     private static long reference(GenerationColumn terrain,AnomalyRecord field,Random random,AnomalyGenerationSettings settings){
         long[] reads={0};var columns=new ArrayList<Vector3i>();int resonite=0,shards=0;

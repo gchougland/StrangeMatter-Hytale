@@ -33,8 +33,8 @@ public final class NativeWarpLandingVerification {
     private static void verifyResidency(World world)throws Exception{
         var clock=new AtomicLong();var loads=new WarpLandingLoads((w,index)->{throw new AssertionError("Resident center must not issue generation");},clock::get);
         var center=new Vector3d(16.5,241,16.5);var chunk=WorldAccess.loaded(world,ChunkUtil.indexChunk(0,0));
-        var field=chunk.getClass().getDeclaredField("keepLoaded");field.setAccessible(true);
-        var pins=(java.util.concurrent.atomic.AtomicInteger)field.get(chunk);int baseline=pins.get();
+        var field=chunk.chunk().getClass().getDeclaredField("keepLoaded");field.setAccessible(true);
+        var pins=(java.util.concurrent.atomic.AtomicInteger)field.get(chunk.chunk());int baseline=pins.get();
         var first=UUID.randomUUID();var second=UUID.randomUUID();var results=new ArrayList<Boolean>();
         try{
             require(loads.requestCenter(world,first,center,results::add),"Resident native center starts a completion handoff");world.consumeTaskQueue();

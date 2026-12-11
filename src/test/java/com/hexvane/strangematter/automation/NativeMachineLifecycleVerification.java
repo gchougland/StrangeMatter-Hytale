@@ -76,7 +76,7 @@ public final class NativeMachineLifecycleVerification {
             this.world=world;this.research=research;this.cubic=cubic;directory=Files.createTempDirectory("sm-native-machine-lifecycle-");
             machines=new MachineService(directory,new StrangeMatterConfig(),research,new AnomalyService(directory));factory=new FactoryService(machines,research);machines.setFactory(factory);
         }
-        WorldChunk column(Vector3i p){return Objects.requireNonNull(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z)),"Fixture column must be ticking");}
+        WorldAccess.LoadedColumn column(Vector3i p){return Objects.requireNonNull(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(p.x,p.z)),"Fixture column must be ticking");}
         MachineState place(Vector3i p,String id,boolean tracked){
             var chunk=column(p);if(WorldAccess.block(chunk,p.x,p.y-1,p.z)==0)WorldAccess.set(chunk,p.x,p.y-1,p.z,"Rock_Stone",NO_UPDATE_STATE|NO_SEND_PARTICLES|FORCE_CHANGED);
             WorldAccess.set(chunk,p.x,p.y,p.z,"Empty",NO_UPDATE_STATE|NO_SEND_PARTICLES|FORCE_CHANGED);
@@ -166,11 +166,14 @@ public final class NativeMachineLifecycleVerification {
             var savedPayload=FactoryComponent.CODEC.encode(factory.component(world,savedStorage),new com.hypixel.hytale.codec.ExtraInfo());
             CompletableFuture<?> loaded;
             if(cubic){
-                chunks.removeSection(ref,RemoveReason.UNLOAD);require(other!=null&&other.isValid()&&column(p)==chunk,"A separate Y section retains the live column while the power section unloads");
+                chunks.removeSection(ref,RemoveReason.UNLOAD);require(other!=null&&other.isValid()&&column(p).equals(chunk),"A separate Y section retains the live column while the power section unloads");
                 require(WorldAccess.section(chunk,p.y)==null,"The target native Y section is genuinely unpublished");tick(25);
                 loaded=chunks.getChunkSectionReferenceAtBlockAsync(p.x,p.y,p.z,GetChunkFlags.SET_TICKING);
             }else{
-                // IndexedStorage is column-only: native section unloading is unsupported there.
+                // IndexedStorage is column-only for saving, but since 0.8 a column only unloads after its loaded
+                // sections do, as the engine's own chunk unload command does it.
+                for(var section:chunks.getLoadedSectionReferences(ChunkUtil.chunkCoordinate(p.x),ChunkUtil.chunkCoordinate(p.z)))chunks.removeSection(section,RemoveReason.UNLOAD);
+                require(!chunks.hasLoadedSections(ChunkUtil.indexChunkFromBlock(p.x,p.z)),"Every native section of the column unloads first");
                 chunks.remove(chunk.getReference(),RemoveReason.UNLOAD);require(WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(p.x,p.z))==null,"Native default provider unloads its complete column");tick(25);
                 loaded=WorldAccess.load(world,ChunkUtil.indexChunkFromBlock(p.x,p.z));
             }

@@ -136,7 +136,7 @@ public final class PowerDiagnostics {
         Files.writeString(file,new GsonBuilder().setPrettyPrinting().create().toJson(report)+"\n",StandardOpenOption.CREATE_NEW);return file;
     }
     private static Cell read(World world,Position p,Map<String,String> chunks){
-        if(p.y()<0||!WorldAccess.holds(world,p.y()))return new Cell(p,p,"","OUTSIDE_WORLD","OUTSIDE_WORLD",0);
+        if(p.y()<0||!WorldAccess.holds(world,p.x(),p.y(),p.z()))return new Cell(p,p,"","OUTSIDE_WORLD","OUTSIDE_WORLD",0);
         var chunk=WorldAccess.inMemory(world,ChunkUtil.indexChunkFromBlock(p.x(),p.z()));String status=chunk==null?"UNLOADED":WorldAccess.ticking(chunk)?"TICKING":"RESIDENT_NOT_TICKING";
         chunks.put(chunkKey(p),status);
         if(chunk==null)return new Cell(p,p,"","UNKNOWN",status,0);

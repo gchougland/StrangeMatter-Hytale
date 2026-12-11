@@ -26,7 +26,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.bson.BsonDocument;
 import org.bson.json.JsonMode;
 import org.bson.json.JsonWriterSettings;
@@ -278,7 +278,7 @@ final class LaboratoryProjectiles {
     private boolean hitsLiving(Store<EntityStore> store,Shot shot,Vector3d position) {
         for(var ref:EquipmentQueries.inBox(store,new Vector3d(position).sub(.12,.12,.12),new Vector3d(position).add(.12,.12,.12),false)) {
             if(!ref.isValid())continue;var player=store.getComponent(ref,PlayerRef.getComponentType());if(player!=null&&shot.owner.equals(player.getUuid()))continue;
-            if(store.getComponent(ref,Player.getComponentType())!=null||store.getComponent(ref,NPCEntity.getComponentType())!=null)return true;
+            if(store.getComponent(ref,Player.getComponentType())!=null||store.getComponent(ref,NPCComponent.getComponentType())!=null)return true;
         }
         return false;
     }

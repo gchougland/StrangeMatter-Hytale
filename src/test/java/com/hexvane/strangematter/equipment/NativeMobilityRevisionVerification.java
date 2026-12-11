@@ -19,7 +19,7 @@ import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.components.StepComponent;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.systems.SteeringSystem;
 import org.joml.Vector3d;
 import java.nio.file.*;
@@ -52,13 +52,13 @@ public final class NativeMobilityRevisionVerification {
             var spawnedAt=fixture.store().getComponent(board,TransformComponent.getComponentType()).getPosition();
             require(Math.abs(spawnedAt.y-17)<1e-6,"Spawn no longer applies a separate negative-collider compensation");
             var mountPacket=fixture.packets().ofType(MountNPC.class).getLast();
-            require(Math.abs(mountPacket.anchorY-1.64)<1e-6&&Math.abs(MobilityTools.BOARD_VISUAL_ORIGIN_Y+8.5*model.getScale()/64-mountPacket.anchorY)<1e-6,"Translated mount artwork places its original grip top exactly at the unchanged native rider anchor");
+            require(MobilityTools.BOARD_SEAT_NODE.equals(mountPacket.anchorNodeName)&&Math.abs(MobilityTools.BOARD_VISUAL_ORIGIN_Y+8.5*model.getScale()/64-MobilityTools.BOARD_ANCHOR_Y)<1e-6,"Translated mount artwork places its original grip top exactly at the seat node height");
             var boardAudio=fixture.store().getComponent(board,com.hypixel.hytale.server.core.modules.entity.component.AudioComponent.getComponentType());
             require(boardAudio!=null&&boardAudio.getSoundEventIds().length==1,"Actual deployed board owns exactly one continuous riding sound");
             UUID boardId=fixture.store().getComponent(board,UUIDComponent.getComponentType()).getUuid();
             require(fixture.store().getComponent(board,Frozen.getComponentType())!=null&&fixture.store().getComponent(board,StepComponent.getComponentType())==null,"Only NPC simulation is suspended for client-controlled mount");
             var handler=fixture.packets();
-            var steering=new SteeringSystem(NPCEntity.getComponentType());
+            var steering=new SteeringSystem(NPCComponent.getComponentType());
             // Exercise the native packet path and then the exact NPC steering system which used
             // to overwrite the rider's downhill position. Not merely a MountNPC packet assertion.
             for(int step=0;step<5;step++){

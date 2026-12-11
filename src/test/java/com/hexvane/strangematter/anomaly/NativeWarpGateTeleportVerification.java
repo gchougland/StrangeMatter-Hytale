@@ -18,7 +18,7 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.TeleportAck;
 import com.hypixel.hytale.protocol.packets.entities.MountMovement;
-import com.hypixel.hytale.protocol.packets.interaction.DismountNPC;
+import com.hypixel.hytale.protocol.packets.interaction.Dismount;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -180,7 +180,7 @@ public final class NativeWarpGateTeleportVerification {
                 require(rider.player().getMountEntityId()==0,"Native NPC dismount clears the controller's mount ID before teleport");
                 var packets=rider.packets().packets;
                 int dismount=-1,teleport=-1;
-                for(int i=0;i<packets.size();i++){if(packets.get(i) instanceof DismountNPC&&dismount<0)dismount=i;if(packets.get(i) instanceof ClientTeleport&&teleport<0)teleport=i;}
+                for(int i=0;i<packets.size();i++){if(packets.get(i) instanceof Dismount&&dismount<0)dismount=i;if(packets.get(i) instanceof ClientTeleport&&teleport<0)teleport=i;}
                 require(dismount>=0&&teleport>dismount,"Native DismountNPC is sent before ClientTeleport on the same stream");
                 var stale=new MountMovement();stale.absolutePosition=new Position(1024.5,240,1024.5);stale.bodyOrientation=new Direction(0,0,0);stale.movementStates=new MovementStates();
                 rider.packets().handleMountMovement(stale,rider.owner(),rider.ref(),world,store);

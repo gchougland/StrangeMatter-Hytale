@@ -71,14 +71,33 @@ public final class NativeGenerationSectionVerification {
         });
         Method preload = ChunkGrid.class.getDeclaredMethod("preLoadChunkAsync", long.class, Holder.class, boolean.class);
         preload.setAccessible(true);
+        Method sectionPreload = ChunkGrid.class.getDeclaredMethod("preLoadChunkSectionAsync",
+                HeightmapColumn.class, int.class, int.class, int.class, Holder.class, boolean.class);
+        sectionPreload.setAccessible(true);
+        // 0.8 saves a fresh column's generated sections during preload (and detaches them from the column) when the
+        // world saves new chunks. This test never writes terrain, so saving is off while the engine preloads it.
+        var config = world.getWorldConfig(); boolean savedNewChunks = config.shouldSaveNewChunks();
+        config.setSaveNewChunks(false);
         try {
-            // Uses the real engine preload and event dispatch on an asynchronous worker,
-            // without its later postLoad/store-publication stage or any chunk future.
+            // Uses the real engine preloads and event dispatch on an asynchronous worker, without the later
+            // postLoad/store-publication stage. Since 0.8 the column preload returns a future and no longer emits
+            // section events; each generated section emits its own when the engine preloads it for install.
             CompletableFuture.runAsync(() -> {
-                try { require(preload.invoke(world.getChunkStore(), index, holder, true) == holder, "Native preload preserves the column holder"); }
+                try {
+                    @SuppressWarnings("unchecked")
+                    var loaded = ((CompletableFuture<Holder<ChunkStore>>) preload.invoke(world.getChunkStore(), index, holder, true)).join();
+                    require(loaded == holder, "Native preload preserves the column holder");
+                    var heights = holder.getComponent(HeightmapColumn.getComponentType());
+                    var sections = generated.getSections();
+                    for (int y = 0; y < sections.length; y++) {
+                        require(sections[y] != null, "Generated sections stay attached when new chunks are not saved");
+                        require(sectionPreload.invoke(world.getChunkStore(), heights, cx, y, cz, sections[y], true) == sections[y],
+                                "Native section preload preserves the generated section holder");
+                    }
+                }
                 catch (ReflectiveOperationException error) { throw new RuntimeException(error); }
             }).get(10, TimeUnit.SECONDS);
-        } finally { sectionHook.unregister(); columnHook.unregister(); }
+        } finally { config.setSaveNewChunks(savedNewChunks); sectionHook.unregister(); columnHook.unregister(); }
         require(observed.get() == WorldAccess.COLUMN_SECTIONS && terrain.get() != null && pending.isEmpty(), "All10 native section events finish exactly one pending column");
         require(world.getChunkStore().getChunkReference(index) == null, "Preload and collection do not load or publish the test column");
         var raw = terrain.get();

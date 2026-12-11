@@ -7,7 +7,7 @@ import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffec
 import com.hypixel.hytale.server.core.entity.effect.*;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.movement.controllers.*;
 import com.hypixel.hytale.server.npc.systems.*;
 import java.util.*;
@@ -25,7 +25,7 @@ public final class GraviticFlightSuspension {
     static void cleanup(Store<EntityStore> store){restore(store);leases.keySet().removeIf(ref->ref.getStore()==store);}
     static void release(Ref<EntityStore> target){
         leases.remove(target);
-        if(!target.isValid())return;var store=target.getStore();var npc=store.getComponent(target,NPCEntity.getComponentType());
+        if(!target.isValid())return;var store=target.getStore();var npc=store.getComponent(target,NPCComponent.getComponentType());
         if(npc!=null&&npc.getRole()!=null)restore(store,npc.getRole().getActiveMotionController());
     }
     private static synchronized void suspend(Store<EntityStore> store,MotionControllerFly motion){
@@ -44,7 +44,7 @@ public final class GraviticFlightSuspension {
             for(var entry:leases.entrySet()){
                 var ref=entry.getKey();if(!ref.isValid()){leases.remove(ref,entry.getValue());continue;}if(ref.getStore()!=store)continue;
                 var controller=store.getComponent(ref,EffectControllerComponent.getComponentType());var active=controller==null?null:controller.getActiveEffects().get(index);
-                var npc=store.getComponent(ref,NPCEntity.getComponentType());var current=npc==null||npc.getRole()==null?null:npc.getRole().getActiveMotionController();
+                var npc=store.getComponent(ref,NPCComponent.getComponentType());var current=npc==null||npc.getRole()==null?null:npc.getRole().getActiveMotionController();
                 if(active!=entry.getValue()||!active.isInfinite()&&active.getRemainingDuration()<=0||store.getComponent(ref,DeathComponent.getComponentType())!=null){
                     leases.remove(ref,entry.getValue());
                     // Expiry must also end our forced-steering mode. Preserve any distinct

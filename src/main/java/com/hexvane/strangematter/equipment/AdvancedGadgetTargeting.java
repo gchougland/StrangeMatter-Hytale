@@ -1,6 +1,5 @@
 package com.hexvane.strangematter.equipment;
 
-import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -60,12 +59,12 @@ final class AdvancedGadgetTargeting {
     }
     static double sweep(Store<EntityStore> store,Box box,Vector3d from,Vector3d delta){
         if(!from.isFinite()||!delta.isFinite())return 0;double length=delta.length();if(length<1e-8)return 1;
-        var world=store.getExternalData().getWorld();var heights=new SectionReader(world.getChunkStore());double fraction=1;
+        var world=store.getExternalData().getWorld();double fraction=1;
         // Native collision cannot load terrain on behalf of a gadget. Full body corners are checked.
         int steps=Math.max(1,(int)Math.ceil(length/.2));
         for(int i=0;i<=steps;i++){
             var point=new Vector3d(from).fma((double)i/steps,delta);
-            if(point.y+box.min.y<0||!heights.canHoldY((int)Math.floor(point.y+box.max.y)))return Math.max(0,(double)(i-1)/steps);
+            if(point.y+box.min.y<0||!WorldAccess.holds(world,point.x,point.y+box.max.y,point.z))return Math.max(0,(double)(i-1)/steps);
             for(double x:new double[]{box.min.x,box.max.x})for(double z:new double[]{box.min.z,box.max.z})
                 if(WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock((int)Math.floor(point.x+x),(int)Math.floor(point.z+z)))==null)return Math.max(0,(double)(i-1)/steps);
         }

@@ -5,12 +5,13 @@
   "entityArtUnitsPerBlock": 64,
   "runtimeScale": 2,
   "riderAnchorY": 1.64,
+  "riderAnchorNode": "Mount-Attachment",
   "originalGripTopModelUnits": 8.5,
   "visualOriginWorldY": 1.374375,
   "gripTopWorldY": 1.64,
   "legacyGapWorldBlocks": 0.8243749999999999,
-  "sourceSha256": "fb147f032bd40fea9429da16db98243403e94b45889df22e17fe06cc63165281",
-  "variantSha256": "8816f86672b343ced4e8730fec4cf95189e519920dd7a8be373f7a370af01bfc",
+  "sourceSha256": "a303da5b4c9aec9fa7df99dc3cbb09cb64270a56cc1e36b5bf54f3cb30ca3a55",
+  "variantSha256": "6e81915b9872cc16fc99b8562742cfd75937ba3e8c4f4980cefafd9af874016f",
   "itemAndModelAssetUnchanged": true,
   "status": "PASS"
 }

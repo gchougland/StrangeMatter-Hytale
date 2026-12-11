@@ -1,6 +1,6 @@
 """Focused current-art regressions. No generators or historical snapshots run."""
 import copy, unittest
-from validate_automation_art import COMMON, REPORT, animation_check, pose, read, within
+from validate_automation_art import COMMON, REPORT, animation_check, nodes, pose, read, within
 
 class AutomationArtTest(unittest.TestCase):
     def setUp(self):
@@ -13,7 +13,8 @@ class AutomationArtTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError,'missing or ambiguous'):animation_check(self.model,bad,'bad')
     def test_static_animated_box_rejected(self):
         bad=copy.deepcopy(self.model)
-        jaw=next(n for n in bad['nodes'] if n['name']=='Separator_Jaw_Left');jaw['children'][0]['shape']['settings']['isStaticBox']=True
+        jaw=next(n for n in nodes(bad) if n['name']=='Separator_Jaw_Left')
+        box=next(n for n in nodes({'nodes':[jaw]}) if n.get('shape',{}).get('type')=='box');box['shape']['settings']['isStaticBox']=True
         with self.assertRaisesRegex(AssertionError,'must not be static'):animation_check(bad,self.clip,'bad')
     def test_motion_outside_footprint_rejected(self):
         bad=copy.deepcopy(self.clip);bad['nodeAnimations']['Separator_Sample']['position'][1]['delta']['y']=100

@@ -38,7 +38,7 @@ public final class NativeEquipmentVerification {
         var holder=EntityStore.REGISTRY.newHolder();var player=new Player();holder.addComponent(Player.getComponentType(),player);
         var packets=new RecordingPackets();var owner=new PlayerRef(holder,UUID.randomUUID(),"EquipmentVerification","en-US",packets,null);
         var mount=new NPCMountComponent();int role=NPCPlugin.get().getIndex("SM_Hoverboard_Mount");
-        require(role>=0,"Hoverboard native NPC role loaded");mount.setOwnerPlayerRef(owner);mount.setOriginalRoleIndex(role);mount.setAnchor(0,MobilityTools.BOARD_ANCHOR_Y,0);
+        require(role>=0,"Hoverboard native NPC role loaded");mount.setOwnerPlayerRef(owner);mount.setOriginalRoleName("SM_Hoverboard_Mount");mount.setAnchorNodeName(MobilityTools.BOARD_SEAT_NODE);
         var model=ModelAsset.getAssetMap().getAsset("SM_Hoverboard_Mount");require(model!=null,"Hoverboard native mount model loaded");
         var store=world.getEntityStore().getStore();
         var spawned=NPCPlugin.get().spawnEntity(store,role,new Vector3d(24,18,24),new Rotation3f(),MobilityTools.boardModel(model),
@@ -51,8 +51,8 @@ public final class NativeEquipmentVerification {
         require(sent.equals(MountNPC.toObject(bytes)),"Native MountNPC wire roundtrip retains board ID and anchor");
         var mountModel=store.getComponent(board,com.hypixel.hytale.server.core.modules.entity.component.ModelComponent.getComponentType()).getModel();
         require(mountModel.getScale()==2&&Math.abs(mountModel.getBoundingBox().min.y-model.getBoundingBox().min.y*2)<.001,"Native board model and collider are twice the original entity scale");
-        require(sent.anchorY==MobilityTools.BOARD_ANCHOR_Y,"Native rider anchor follows doubled board");
-        var npc=store.getComponent(board,com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
+        require(MobilityTools.BOARD_SEAT_NODE.equals(sent.anchorNodeName),"Native rider sits on the board's seat node");
+        var npc=store.getComponent(board,com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
         require(npc.getRole().getActiveMotionController()!=null&&npc.getRole().getActiveMotionController().getClass().getSimpleName().contains("Walk"),"Mounted board has a native walking controller");
         var config=com.hypixel.hytale.server.core.entity.entities.player.movement.MovementConfig.getAssetMap().getAsset("SM_Hoverboard_Mount");
         var horse=com.hypixel.hytale.server.core.entity.entities.player.movement.MovementConfig.getAssetMap().getAsset("Mount");
@@ -87,13 +87,13 @@ public final class NativeEquipmentVerification {
         int healthIndex=com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes.getHealth();
         float unchanged=health.get(healthIndex).get();
         require(!EquipmentService.damageHammerTarget(attacker,victim,store,"hammer0")&&health.get(healthIndex).get()==unchanged,"Primary hammer adds no new combat damage");
-        var targetNpc=store.getComponent(victim,com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
-        require(!targetNpc.getCanCauseDamage(attacker,store),"Native Cow self-species damage group is active in the fixture");
+        var targetNpc=store.getComponent(victim,com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        require(!targetNpc.getCanCauseDamage(victim,attacker,store),"Native Cow self-species damage group is active in the fixture");
         EquipmentService.damageHammerTarget(attacker,victim,store,"hammer1");
         require(health.get(healthIndex).get()==unchanged,"Attributed slam respects native protected damage groups");
         store.removeEntity(attacker,RemoveReason.REMOVE);
         attacker=NPCPlugin.get().spawnNPC(store,"Zombie",null,new Vector3d(25,32,25),new Rotation3f()).first();
-        require(targetNpc.getCanCauseDamage(attacker,store),"Native hostile attacker is permitted to damage this target");
+        require(targetNpc.getCanCauseDamage(victim,attacker,store),"Native hostile attacker is permitted to damage this target");
         for(String charge:List.of("hammer1","hammer2","hammer3")) {
             health.maximizeStatValue(healthIndex);float beforeHealth=health.get(healthIndex).get();
             require(beforeHealth>EquipmentService.chargedHammerDamage(charge),"Damage subject survives charge fixture");

@@ -98,7 +98,7 @@ public final class NativeGadgetEnergyVerification {
         require(GadgetEnergy.PACK.equals(equipment.armorIds[BatteryPackService.CHEST]),"Native default equipment update attaches the pack as chest armor");
         var hidden=new PlayerSettings(defaults.showEntityMarkers(),defaults.armorItemsPreferredPickupLocation(),defaults.weaponAndToolItemsPreferredPickupLocation(),
                 defaults.usableItemsItemsPreferredPickupLocation(),defaults.solidBlockItemsPreferredPickupLocation(),defaults.miscItemsPreferredPickupLocation(),
-                defaults.creativeSettings(),defaults.hideHelmet(),true,defaults.hideGauntlets(),defaults.hidePants(),defaults.voiceSettings());
+                defaults.creativeSettings(),defaults.hideHelmet(),true,defaults.hideGauntlets(),defaults.hidePants(),defaults.voiceSettings(),defaults.autoRefillHotbar());
         var hiddenEquipment=InventoryUtils.createEquipmentUpdate(ref,store,hidden,armor,utility);
         boolean canHide=fixture.world().getGameplayConfig().getPlayerConfig().getArmorVisibilityOption().canHideCuirass();
         require((canHide?"":GadgetEnergy.PACK).equals(hiddenEquipment.armorIds[BatteryPackService.CHEST]),"Native HideCuirass remains authoritative under the world's armor visibility policy");

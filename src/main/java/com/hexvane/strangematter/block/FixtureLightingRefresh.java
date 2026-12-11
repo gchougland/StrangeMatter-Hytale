@@ -40,7 +40,7 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
         // AFTER this callback. Queue behind that operation; never join from here.
         world.execute(() -> {
             if (!ref.isValid() || store.isShutdown()) return;
-            var chunk = store.getComponent(ref, WorldChunk.getComponentType());
+            var chunk = WorldAccess.column(store, ref);
             if (chunk != null) refreshChunk(chunk);
         });
     }
@@ -55,9 +55,7 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
         int count = 0;
         for (long index : chunkStore.getChunkIndexes().toLongArray()) {
             // This accessor only reads a loaded reference; it cannot start a load.
-            var ref = chunkStore.getChunkReference(index);
-            if (ref == null || !ref.isValid()) continue;
-            var chunk = chunkStore.getStore().getComponent(ref, WorldChunk.getComponentType());
+            var chunk = WorldAccess.column(chunkStore.getStore(), chunkStore.getChunkReference(index));
             if (chunk != null) count += refreshOwnFixtures(chunk);
         }
         return count;
@@ -67,15 +65,13 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
      * A fixture-free neighbor can itself bring a valid but obsolete global cache
      * from disk, after its fixture source was refreshed while that neighbor was absent.
      */
-    public static int refreshChunk(WorldChunk chunk) {
+    public static int refreshChunk(WorldAccess.LoadedColumn chunk) {
         var world = WorldAccess.world(chunk);
         world.debugAssertInTickingThread();
         int count = 0;
         for (int x = chunk.getX() - 1; x <= chunk.getX() + 1; x++) {
             for (int z = chunk.getZ() - 1; z <= chunk.getZ() + 1; z++) {
-                var ref = world.getChunkStore().getChunkReference(ChunkUtil.indexChunk(x, z));
-                if (ref == null || !ref.isValid()) continue;
-                var source = world.getChunkStore().getStore().getComponent(ref, WorldChunk.getComponentType());
+                var source = WorldAccess.column(world.getChunkStore().getStore(), world.getChunkStore().getChunkReference(ChunkUtil.indexChunk(x, z)));
                 if (source != null) count += refreshOwnFixtures(source);
             }
         }
@@ -83,7 +79,7 @@ public final class FixtureLightingRefresh extends RefSystem<ChunkStore> {
     }
 
     /** Returns the number of source-column sections handed to native lighting. */
-    private static int refreshOwnFixtures(WorldChunk chunk) {
+    private static int refreshOwnFixtures(WorldAccess.LoadedColumn chunk) {
         var world = WorldAccess.world(chunk);
         var ids = fixtureIndexes();
         var affected = new BitSet(WorldAccess.COLUMN_SECTIONS);

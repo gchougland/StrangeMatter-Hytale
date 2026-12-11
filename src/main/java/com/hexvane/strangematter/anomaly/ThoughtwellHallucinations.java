@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -66,25 +66,15 @@ public final class ThoughtwellHallucinations {
         if(phantom!=null&&phantom.isValid())phantom.getStore().removeEntity(phantom,RemoveReason.REMOVE);
     }
 
-    public static final class VisibilityFilter extends EntityTickingSystem<EntityStore> {
+    /** Hides each phantom from every viewer but its owner, through the 0.8 tracker filter. */
+    public static final class VisibilityFilter extends EntityVisibilityFilter {
         private final ComponentType<EntityStore,PrivatePhantom> phantomType;
-        private static final Set<Dependency<EntityStore>> DEPENDENCIES=Set.of(
-                new SystemGroupDependency<>(Order.AFTER,EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP),
-                new SystemDependency<>(Order.BEFORE,EntityTrackerSystems.ClearPreviouslyVisible.class));
         VisibilityFilter(ComponentType<EntityStore,PrivatePhantom> type){phantomType=type;}
-        @Override public Query<EntityStore> getQuery(){return EntityTrackerSystems.EntityViewer.getComponentType();}
-        @Override public Set<Dependency<EntityStore>> getDependencies(){return DEPENDENCIES;}
-        @Override public void tick(float dt,int index,ArchetypeChunk<EntityStore> chunk,Store<EntityStore> store,CommandBuffer<EntityStore> commands) {
-            var viewer=chunk.getComponent(index,EntityTrackerSystems.EntityViewer.getComponentType());
-            var viewerRef=chunk.getReferenceTo(index);
-            for(var iterator=viewer.visible.iterator();iterator.hasNext();) {
-                var candidate=iterator.next();
-                if(!candidate.isValid()){iterator.remove();continue;}
-                var phantom=commands.getComponent(candidate,phantomType);
-                if(phantom!=null&&(phantom.owner==null||!phantom.owner.isValid()||phantom.owner!=viewerRef)) {
-                    iterator.remove();viewer.hiddenCount++;
-                }
-            }
+        @Override public Query<EntityStore> getQuery(){return phantomType;}
+        @Override public boolean appliesTo(ArchetypeChunk<EntityStore> viewerChunk,int viewerIndex,CommandBuffer<EntityStore> commands){return true;}
+        @Override public boolean isHidden(ArchetypeChunk<EntityStore> viewerChunk,int viewerIndex,Ref<EntityStore> target,CommandBuffer<EntityStore> commands){
+            var phantom=commands.getComponent(target,phantomType);
+            return phantom!=null&&(phantom.owner==null||!phantom.owner.isValid()||!phantom.owner.equals(viewerChunk.getReferenceTo(viewerIndex)));
         }
     }
 }

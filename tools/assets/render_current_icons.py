@@ -154,7 +154,7 @@ def contact(entries,path,cols=3,cell=280,views=None):
     path.parent.mkdir(parents=True,exist_ok=True);sheet.save(path)
 
 def hat_fit_preview():
-    player=read(NATIVE/'Characters/Player_With_Face.blockymodel')
+    player=read(NATIVE/'Characters/Player.blockymodel')
     body=model_faces(player,Image.open(NATIVE/'Characters/Player_Textures/Player_Greyscale.png'))
     item=read(RES/'Server/Item/Items/StrangeMatter/SM_Tinfoil_Hat.json')
     fitted=attachment_faces(read(resolve(item['Model'])),Image.open(resolve(item['Texture'])),player)

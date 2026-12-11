@@ -23,7 +23,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.*;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.*;
@@ -258,7 +258,7 @@ public final class EquipmentService {
     static boolean damageHammerTarget(Ref<EntityStore> attacker,Ref<EntityStore> target,Store<EntityStore> store,String action) {
         float amount=chargedHammerDamage(action);int cause=DamageCause.getAssetMap().getIndex("Physical");
         if(amount<=0||cause<0||target==null||!target.isValid()||target.equals(attacker))return false;
-        if(store.getComponent(target,Player.getComponentType())==null&&store.getComponent(target,NPCEntity.getComponentType())==null)return false;
+        if(store.getComponent(target,Player.getComponentType())==null&&store.getComponent(target,NPCComponent.getComponentType())==null)return false;
         DamageSystems.executeDamage(target,store,new Damage(new Damage.EntitySource(attacker),cause,amount));return true;
     }
     private void chargedHammer(Ref<EntityStore> attacker,Store<EntityStore> store,Aim aim,String action) {

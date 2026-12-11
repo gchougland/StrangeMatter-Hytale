@@ -125,10 +125,14 @@ public final class NativeNaturalGateVerification {
             player.store().tick(.05f);
             for(long index:WarpLandingLoads.area(target.position())){
                 var chunk=WorldAccess.inMemory(world,index);require(chunk!=null,"Prepared destination remains resident before native parking");
-                require(!chunk.shouldKeepLoaded(),"World stop releases every temporary destination residency lease");
-                // Move only the native idle clock forward, then let the stock unloading
-                // system perform its own COLD -> NonTicking lifecycle transition.
-                chunk.pollActiveTimer(Integer.MAX_VALUE);
+                require(!chunk.chunk().shouldKeepLoaded(),"World stop releases every temporary destination residency lease");
+                // 0.8 parks a column once none of its sections tick. Park the sections as the
+                // native section poll does when they go cold, then let the stock unloading
+                // system perform its own column NonTicking transition.
+                for(int y=0;y<WorldAccess.COLUMN_SECTIONS;y++){
+                    var section=world.getChunkStore().getChunkSectionReference(chunk.getX(),y,chunk.getZ());
+                    if(section!=null&&section.isValid())section.getStore().ensureComponent(section,com.hypixel.hytale.server.core.universe.world.storage.ChunkStore.REGISTRY.getNonTickingComponentType());
+                }
             }
             new ChunkUnloadingSystem().tick(.5f,0,world.getChunkStore().getStore());
             for(long index:WarpLandingLoads.area(target.position())){

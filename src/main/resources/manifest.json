@@ -1,7 +1,7 @@
 {
   "Group": "Hexvane",
   "Name": "Strange Matter",
-  "Version": "0.9.11",
+  "Version": "0.9.12",
   "Description": "Explore strange anomalies, discover new inventions and build a mad science laboratory.",
   "Authors": [{ "Name": "Hexvane" }],
   "ServerVersion": "*",

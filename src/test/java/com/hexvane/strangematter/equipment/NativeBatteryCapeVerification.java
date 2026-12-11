@@ -139,7 +139,7 @@ public final class NativeBatteryCapeVerification {
 
     private static PlayerSettings hidden(PlayerSettings defaults){return new PlayerSettings(defaults.showEntityMarkers(),defaults.armorItemsPreferredPickupLocation(),defaults.weaponAndToolItemsPreferredPickupLocation(),
             defaults.usableItemsItemsPreferredPickupLocation(),defaults.solidBlockItemsPreferredPickupLocation(),defaults.miscItemsPreferredPickupLocation(),
-            defaults.creativeSettings(),defaults.hideHelmet(),true,defaults.hideGauntlets(),defaults.hidePants(),defaults.voiceSettings());}
+            defaults.creativeSettings(),defaults.hideHelmet(),true,defaults.hideGauntlets(),defaults.hidePants(),defaults.voiceSettings(),defaults.autoRefillHotbar());}
     private static void withoutCape(PlayerSkin skin,PlayerSkin source){var expected=new PlayerSkin(source);expected.cape=null;require(skin.equals(expected),"Only the literal cape field is removed; every other skin field is exact");}
     private static PlayerSkinUpdate queued(EntityTrackerSystems.EntityViewer viewer,com.hypixel.hytale.component.Ref<EntityStore> ref){
         var entry=viewer.updates.get(ref);require(entry!=null,"Expected one skin transition in the native viewer queue");

@@ -24,7 +24,7 @@
     "CustomModel": "Blocks/StrangeMatter/Automation/flux_furnace.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+        "Texture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
         "Weight": 1
       }
     ],
@@ -62,7 +62,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/flux_furnace.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
               "Weight": 1
             }
           ],
@@ -75,7 +75,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/flux_furnace_tier2.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+              "Texture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
               "Weight": 1
             }
           ],
@@ -94,7 +94,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/flux_furnace_tier2.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
               "Weight": 1
             }
           ],

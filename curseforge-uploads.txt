@@ -1,0 +1,3 @@
+# CurseForge uploads made by publishCurseForge: version, file id, time, game versions, release type
+# 0.9.11 was uploaded by hand before this task existed (date from its release commit).
+0.9.11	manual	2026-10-14	-	-

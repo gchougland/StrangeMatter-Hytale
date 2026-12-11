@@ -44,7 +44,7 @@ public final class ResearchUnlockVerification {
             gated++;
         }
         require(gated >= 45, "All native laboratory crafting recipe families were audited");
-        var manager = new CraftingManager(); manager.setBench(0, 0, 0, BlockType.getAssetMap().getAsset("SM_Laboratory_Bench"));
+        var manager = new CraftingManager(); manager.setBench(world.getChunkStore(), 0, 0, 0, BlockType.getAssetMap().getAsset("SM_Laboratory_Bench"));
         var nativeValidation = CraftingManager.class.getDeclaredMethod("isValidBenchForRecipe", Ref.class, ComponentAccessor.class, CraftingRecipe.class); nativeValidation.setAccessible(true);
         try (var research = new ResearchService(directory)) {
             config.setKnownRecipes(new HashSet<>(Set.of("OtherMod_Recipe", "SM_Reality_Forge", recipe.getId())));

@@ -31,7 +31,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 import java.util.*;
@@ -94,7 +94,7 @@ final class LaboratoryFields {
             var velocity=store.getComponent(ref,Velocity.getComponentType());
             if(velocity!=null&&store.getComponent(ref,Player.getComponentType())==null){
                 double damping=Math.pow(.3,elapsedTicks);
-                if(store.getComponent(ref,NPCEntity.getComponentType())==null)velocity.set(new Vector3d(velocity.getVelocity()).mul(damping));
+                if(store.getComponent(ref,NPCComponent.getComponentType())==null)velocity.set(new Vector3d(velocity.getVelocity()).mul(damping));
                 else velocity.set(velocity.getX(),velocity.getY()*damping,velocity.getZ());
             }
         }
@@ -181,7 +181,7 @@ final class LaboratoryFields {
         if(!usable(store,pair.mob,center))pair.mob=null;if(!usable(store,pair.item,center))pair.item=null;
         for(var candidate:EquipmentQueries.inBox(store,new Vector3d(center).sub(.5,.5,.5),new Vector3d(center).add(.5,.5,.5),true)){
             if(!usable(store,candidate,center)||taken(candidate))continue;
-            if(pair.mob==null&&store.getComponent(candidate,NPCEntity.getComponentType())!=null)pair.mob=candidate;
+            if(pair.mob==null&&store.getComponent(candidate,NPCComponent.getComponentType())!=null)pair.mob=candidate;
             else if(pair.item==null&&store.getComponent(candidate,ItemComponent.getComponentType())!=null)pair.item=candidate;
         }
         var floating=new Vector3d(center).add(0,Math.sin(now*2)*.1,0);

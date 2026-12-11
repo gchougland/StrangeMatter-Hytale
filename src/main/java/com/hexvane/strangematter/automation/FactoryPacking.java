@@ -49,7 +49,7 @@ final class FactoryPacking {
         if(component==null||!factory.access(component,owner.getUuid())||factory.blocked(world,state))return "Machine access or item transfer is busy.";
         if(component.busy())return "Finish the active job first.";
         if(world.isSavingLocked()||!world.getWorldConfig().canSaveChunks())return "Enable world saving before packing this machine.";
-        var event=new BreakBlockEvent(null,state.block(),WorldAccess.blockType(world,state.x,state.y,state.z));
+        var event=new BreakBlockEvent(world.getChunkStore(),null,state.block(),WorldAccess.blockType(world,state.x,state.y,state.z));
         validating.set(state);try{world.getEntityStore().getStore().invoke(owner.getReference(),event);}finally{validating.remove();}
         if(event.isCancelled())return "This machine cannot be picked up here.";
         factory.changed(world,state);component.data.energy=state.energy;

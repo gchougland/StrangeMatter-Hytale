@@ -21,6 +21,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
+    "RequiresAlphaBlending": true,
     "CustomModel": "Blocks/StrangeMatter/rift_stabilizer.blockymodel",
     "CustomModelTexture": [
       {

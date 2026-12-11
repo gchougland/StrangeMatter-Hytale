@@ -21,10 +21,11 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
+    "RequiresAlphaBlending": true,
     "CustomModel": "Blocks/StrangeMatter/Automation/resonant_separator.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+        "Texture": "Blocks/StrangeMatter/Automation/resonant_separator.png",
         "Weight": 1
       }
     ],
@@ -62,7 +63,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/resonant_separator.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/resonant_separator.png",
               "Weight": 1
             }
           ],

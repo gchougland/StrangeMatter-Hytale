@@ -60,13 +60,13 @@ public final class MachineDiscovery extends RefSystem<ChunkStore> {
     }
     @Override public Query<ChunkStore> getQuery(){return WorldChunk.getComponentType();}
     @Override public void onEntityAdded(Ref<ChunkStore> ref,AddReason reason,Store<ChunkStore> store,CommandBuffer<ChunkStore> buffer){
-        var world=store.getExternalData().getWorld();world.execute(()->{if(!ref.isValid()||store.isShutdown())return;var chunk=store.getComponent(ref,WorldChunk.getComponentType());if(chunk!=null)enqueue(chunk);});
+        var world=store.getExternalData().getWorld();world.execute(()->{if(!ref.isValid()||store.isShutdown())return;var chunk=WorldAccess.column(store,ref);if(chunk!=null)enqueue(chunk);});
     }
     @Override public void onEntityRemove(Ref<ChunkStore> ref,RemoveReason reason,Store<ChunkStore> store,CommandBuffer<ChunkStore> buffer){
         var world=store.getExternalData().getWorld();var chunk=store.getComponent(ref,WorldChunk.getComponentType());var pending=worlds.get(world);
         if(chunk!=null&&pending!=null)pending.columns.remove(ChunkUtil.indexChunk(chunk.getX(),chunk.getZ()));
     }
-    public void enqueue(WorldChunk chunk){
+    public void enqueue(WorldAccess.LoadedColumn chunk){
         var world=WorldAccess.world(chunk);world.debugAssertInTickingThread();var pending=worlds.computeIfAbsent(world,k->new Pending());long index=ChunkUtil.indexChunk(chunk.getX(),chunk.getZ());
         var existing=pending.columns.get(index);if(existing==null||existing.ref!=chunk.getReference())pending.columns.put(index,new Column(chunk.getReference()));
     }

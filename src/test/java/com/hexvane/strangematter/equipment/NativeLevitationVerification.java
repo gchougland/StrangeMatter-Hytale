@@ -256,10 +256,10 @@ public final class NativeLevitationVerification {
                         &&queue.stream().anyMatch(PlayerInput.WishMovement.class::isInstance)==(wish!=null),
                 "Real client movement wire reaches native input processing without replacing or inventing wishes");
     }
-    private static void writeCell(WorldChunk chunk,Vector3i p,Cell cell){
+    private static void writeCell(WorldAccess.LoadedColumn chunk,Vector3i p,Cell cell){
         WorldAccess.section(chunk,p.y).set(p.x,p.y,p.z,cell.block(),cell.rotation(),cell.filler());
     }
-    private static void refreshHeights(WorldChunk chunk){GenerationColumn.loaded(chunk).updateHeights();}
+    private static void refreshHeights(WorldAccess.LoadedColumn chunk){GenerationColumn.loaded(chunk).updateHeights();}
     private static void reportPosition(NativePlayerFixture player,Vector3d position){
         var store=player.store();var current=store.getComponent(player.ref(),TransformComponent.getComponentType()).getPosition();
         var delta=new Vector3d(position).sub(current);store.getComponent(player.ref(),PlayerInput.getComponentType()).queue(new PlayerInput.RelativeMovement(delta.x,delta.y,delta.z));

@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.hexvane"
-version = "0.9.11"
+version = "0.9.12"
 
 val hytaleHome = providers.environmentVariable("APPDATA").map { "$it/Hytale/install/release/package/game/latest" }
 val localServerJar = providers.gradleProperty("hytaleServerJar").orElse(hytaleHome.map { "$it/Server/HytaleServer.jar" })
@@ -20,6 +20,16 @@ hytale {
     addAssetsDependency.set(false)
     disableSentry.set(true)
     runDir.set("run")
+    // Hytale 0.8 ships no HytaleServer.aot(.config), and the hytale-mod plugin's runServer setup needs one in serverDir
+    // or the whole configuration fails. Keep the real server jar (set above) and give runServer a stub folder with an
+    // empty AOT config until the game ships one again. (Same workaround as Aetherhaven and Building Tools.)
+    val realServerDir = file(localServerJar.get()).parentFile
+    if (listOf("HytaleServer.aot.config", "HytaleServer.aot").none { realServerDir.resolve(it).exists() }) {
+        val stub = layout.buildDirectory.dir("aot-stub").get().asFile
+        stub.mkdirs()
+        stub.resolve("HytaleServer.aot.config").takeIf { !it.exists() }?.writeText("")
+        serverDir.set(stub)
+    }
 }
 dependencies { compileOnly(files(apiClasses)); runtimeOnly(files(localServerJar)); testImplementation(files(apiClasses)) }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) }; withSourcesJar() }
@@ -29,12 +39,15 @@ tasks.withType<JavaCompile>().configureEach {
     // Compile only this plugin's explicit source inputs, never dependency sources.
     options.sourcepath = files("build/empty-sourcepath")
     options.compilerArgs.add("-implicit:none")
-    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:removal", "-Xmaxwarns", "10000"))
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:removal", "-Xmaxwarns", "10000", "-Xmaxerrs", "10000"))
 }
 tasks.named<Jar>("jar") {
     archiveBaseName = "StrangeMatter"
     from("LICENSE.txt") { into("META-INF") }
+    // A prefab cache inside a jar is loaded instead of its prefab, unchecked; never ship it or editor backups.
+    exclude("**/*.lpf", "**/*.bak")
 }
+tasks.named<ProcessResources>("processResources") { exclude("**/*.lpf", "**/*.bak") }
 tasks.named<Jar>("sourcesJar") { from("LICENSE.txt") { into("META-INF") } }
 val verifyGameplay by tasks.registering(JavaExec::class) {
     dependsOn(tasks.testClasses)
@@ -261,3 +274,51 @@ afterEvaluate {
         enableAssertions = server.enableAssertions
     }
 }
+
+// Native world tests: the production jar plus the in-server fixtures, started as a plugin whose entry point is
+// NativeWorldVerification. Run the jar on a real server (the Hytale MCP's server_start, or tools/verify-native-world.ps1)
+// and read the log for NATIVE_WORLD_VERIFICATION_PASSED. It never goes to build/libs, so it can never be published.
+val nativeWorldManifest by tasks.registering {
+    val source = file("src/main/resources/manifest.json")
+    val target = layout.buildDirectory.file("native-world/manifest/manifest.json")
+    inputs.file(source)
+    outputs.file(target)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val manifest = groovy.json.JsonSlurper().parse(source) as MutableMap<String, Any?>
+        manifest["Main"] = "com.hexvane.strangematter.equipment.NativeWorldVerification"
+        manifest["Dependencies"] = mapOf("Hytale:Universe" to "*", "Hytale:Memories" to "*")
+        val out = target.get().asFile
+        out.parentFile.mkdirs()
+        out.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)), Charsets.UTF_8)
+    }
+}
+val nativeWorldJar by tasks.registering(Jar::class) {
+    group = "verification"
+    description = "Build the native world test jar (mod plus in-server fixtures)."
+    dependsOn(tasks.jar, tasks.testClasses)
+    destinationDirectory = layout.buildDirectory.dir("native-world")
+    archiveFileName = "StrangeMatter-NativeWorld.jar"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(nativeWorldManifest)
+    from(tasks.jar.flatMap { it.archiveFile }.map { zipTree(it) }) { exclude("manifest.json") }
+    from(sourceSets.test.get().output.classesDirs) {
+        val root = "com/hexvane/strangematter"
+        include("dev/zero/atlasaudit/*.class", "$root/diagnostics/*.class")
+        include("$root/research/ResearchNoteVerification.class", "$root/research/GadgetEnergyResearchVerification*.class",
+            "$root/research/ResearchUnlockVerification*.class", "$root/research/ResearchAdminVerification*.class",
+            // Checks that build a PlayerRef need a running server since 0.8.
+            "$root/research/ResearchVerification*.class", "$root/ui/LivePageVerification*.class",
+            // ...and the helpers those two reach.
+            "$root/ui/gadget/GadgetHudVerification*.class", "$root/research/ResearchBootstrapVerification*.class",
+            "$root/research/ResearchPuzzleVerification*.class", "$root/research/ResearchStabilityVerification*.class")
+        include("$root/machine/NativeMachineVerification.class", "$root/machine/NativeMachineWorkVerification.class",
+            "$root/machine/NativePower*.class", "$root/machine/NativeNullifierContentVerification*.class",
+            "$root/machine/MachineControlsVerification.class")
+        listOf("anomaly", "automation", "ui", "effects", "block", "equipment").forEach { include("$root/$it/Native*.class") }
+    }
+    from("tools/diagnostics/atlas-audit-LICENSE.txt")
+}
+
+// CurseForge uploads: ./gradlew publishCurseForge. Settings are in gradle/curseforge.gradle.kts.
+apply(from = "gradle/curseforge.gradle.kts")

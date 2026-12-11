@@ -82,10 +82,10 @@ public final class NativeWallMountVerification {
         }
     }
     private static BlockType asset(String id){var type=BlockType.getAssetMap().getAsset(id);require(type!=null,"Loaded native block "+id);return type;}
-    private static void put(WorldChunk chunk,Vector3i position,BlockType type,int rotation){
+    private static void put(WorldAccess.LoadedColumn chunk,Vector3i position,BlockType type,int rotation){
         WorldAccess.section(chunk,position.y).set(position.x,position.y,position.z,BlockType.getAssetMap().getIndex(type.getId()),rotation,0);
     }
-    private static void clear(WorldChunk chunk){
+    private static void clear(WorldAccess.LoadedColumn chunk){
         for(int x=15;x<=17;x++)for(int z=15;z<=17;z++)WorldAccess.section(chunk,ORIGIN.y).set(x,ORIGIN.y,z,0,0,0);
     }
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}

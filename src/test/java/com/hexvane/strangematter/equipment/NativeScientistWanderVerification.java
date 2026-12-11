@@ -14,7 +14,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import org.joml.Vector3d;
 import java.nio.file.Files;
@@ -48,7 +48,7 @@ public final class NativeScientistWanderVerification {
                 UUID identity=service.spawnScientist(world,new Vector3d(HOME));var record=service.record(identity);
                 require(record!=null&&record.spawned&&record.entity!=null,"Actual ScientistService spawns the native role");
                 merchant=record.entity;var original=ref(world,merchant);
-                var npc=store.getComponent(original,NPCEntity.getComponentType());
+                var npc=store.getComponent(original,NPCComponent.getComponentType());
                 require(npc.requiresLeashPosition()&&npc.getLeashPoint().distance(HOME)<1e-8,"Wandering role requires and initializes its native spawn leash");
                 assertIdentity(world,merchant);
                 double dt=1d/world.getTps();Vector3d previous=position(world,merchant);
@@ -65,15 +65,15 @@ public final class NativeScientistWanderVerification {
                 require(idleTicks>ticks(1,dt),"Native wandering includes meaningful stationary pauses");
 
                 // Native codec roundtrip must retain the original home after wandering.
-                npc=store.getComponent(ref(world,merchant),NPCEntity.getComponentType());
-                var encoded=NPCEntity.CODEC.encode(npc,new com.hypixel.hytale.codec.ExtraInfo()).asDocument();
+                npc=store.getComponent(ref(world,merchant),NPCComponent.getComponentType());
+                var encoded=NPCComponent.CODEC.encode(npc,new com.hypixel.hytale.codec.ExtraInfo()).asDocument();
                 require(encoded.containsKey("LeashPos"),"Native NPC save contains its home position");
-                var restored=NPCEntity.CODEC.decode(encoded,new com.hypixel.hytale.codec.ExtraInfo());
+                var restored=NPCComponent.CODEC.decode(encoded,new com.hypixel.hytale.codec.ExtraInfo());
                 require(restored.getLeashPoint().distance(HOME)<1e-8,"Native save/decode retains spawn home rather than current wandering position");
 
                 var beforeMigration=position(world,merchant);npc.setLeashPoint(new Vector3d());
                 service.tick(world,.25);
-                npc=store.getComponent(ref(world,merchant),NPCEntity.getComponentType());
+                npc=store.getComponent(ref(world,merchant),NPCComponent.getComponentType());
                 require(npc.getLeashPoint().distance(HOME)<1e-8,"Legacy zero home migrates to the known laboratory anchor");
                 require(position(world,merchant).equals(beforeMigration),"Legacy home migration never teleports the scientist");
 
@@ -134,7 +134,7 @@ public final class NativeScientistWanderVerification {
     private static boolean trading(World world,UUID id){var support=StateSupport.get(ref(world,id),world.getEntityStore().getStore());return support.inState(support.getStateHelper().getStateIndex("Trading"));}
     private static void advance(World world,ScientistService service,double dt){world.getEntityStore().getStore().tick((float)dt);service.tick(world,dt);}
     private static void assertIdentity(World world,UUID id){
-        var store=world.getEntityStore().getStore();var ref=ref(world,id);var npc=store.getComponent(ref,NPCEntity.getComponentType());
+        var store=world.getEntityStore().getStore();var ref=ref(world,id);var npc=store.getComponent(ref,NPCComponent.getComponentType());
         require(npc!=null&&ScientistService.ROLE.equals(npc.getRoleName()),"Scientist retains its authored native role");
         require(store.getComponent(ref,UUIDComponent.getComponentType()).getUuid().equals(id),"Native UUID remains unchanged");
         var model=store.getComponent(ref,ModelComponent.getComponentType());

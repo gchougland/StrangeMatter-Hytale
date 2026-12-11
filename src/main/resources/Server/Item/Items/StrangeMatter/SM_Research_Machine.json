@@ -22,6 +22,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
+    "RequiresAlphaBlending": true,
     "CustomModel": "Blocks/StrangeMatter/research_machine.blockymodel",
     "CustomModelTexture": [
       {

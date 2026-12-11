@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSystems;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerInput;
-import com.hypixel.hytale.server.core.modules.entity.player.KnockbackPredictionSystems;
 import com.hypixel.hytale.server.core.universe.system.PlayerVelocityInstructionSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
@@ -30,7 +29,7 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionControllerBase;
 import com.hypixel.hytale.server.npc.movement.controllers.RailStepConfig;
 import com.hypixel.hytale.server.npc.movement.controllers.RailStepResult;
@@ -155,7 +154,7 @@ final class GravityField {
         // Applied Add impulses already belong to native velocity. Stopping needs no final Set,
         // which would overwrite fresh controls, jump or collision response during exit/transfer.
     }
-    private void floatAnimation(Ref<EntityStore> ref,Drift drift,NPCEntity npc,ComponentAccessor<EntityStore> store){
+    private void floatAnimation(Ref<EntityStore> ref,Drift drift,NPCComponent npc,ComponentAccessor<EntityStore> store){
         var model=store.getComponent(ref,ModelComponent.getComponentType());
         var active=store.getComponent(ref,ActiveAnimationComponent.getComponentType());
         if(model==null||active==null)return;
@@ -168,7 +167,7 @@ final class GravityField {
     }
     private void restoreDrift(Ref<EntityStore> ref,ComponentAccessor<EntityStore> store){
         var drift=drifts.remove(ref);if(drift==null||!ref.isValid()||ref.getStore()!=store.getExternalData().getWorld().getEntityStore().getStore())return;
-        var active=store.getComponent(ref,ActiveAnimationComponent.getComponentType());var npc=store.getComponent(ref,NPCEntity.getComponentType());
+        var active=store.getComponent(ref,ActiveAnimationComponent.getComponentType());var npc=store.getComponent(ref,NPCComponent.getComponentType());
         if(npc!=null&&active!=null&&active==drift.animationComponent&&Objects.equals(active.getActiveAnimations()[AnimationSlot.Movement.ordinal()],drift.appliedAnimation))
             npc.playAnimation(ref,AnimationSlot.Movement,drift.originalAnimation,false,store);
     }
@@ -186,7 +185,7 @@ final class GravityField {
         // Small tangential drift plus a soft vertical suspension, bounded under one block/second.
         var motion=new Vector3d(Math.cos(field.age*.6+drift.phase)*.24*strength,
                 Math.max(-.7,Math.min(.9,(targetY-p.y)*1.4)),Math.sin(field.age*.7+drift.phase)*.24*strength);
-        var npc=store.getComponent(ref,NPCEntity.getComponentType());
+        var npc=store.getComponent(ref,NPCComponent.getComponentType());
         if(npc!=null) {
             var role=npc.getRole();if(role==null||!(role.getActiveMotionController() instanceof MotionControllerBase controller))return;
             // This native path performs swept block collisions and triggers. Its per-tick rail flag
@@ -211,8 +210,7 @@ final class GravityField {
         @Override public Query<EntityStore> getQuery(){return Query.and(Player.getComponentType(),PlayerInput.getComponentType(),TransformComponent.getComponentType());}
         @Override public boolean isParallel(int size,int tasks){return false;}
         @Override public Set<Dependency<EntityStore>> getDependencies(){return Set.of(
-                new SystemDependency<>(Order.BEFORE,PlayerSystems.ProcessPlayerInput.class),
-                new SystemDependency<>(Order.BEFORE,KnockbackPredictionSystems.CaptureKnockbackInput.class));}
+                new SystemDependency<>(Order.BEFORE,PlayerSystems.ProcessPlayerInput.class));}
         @Override public void tick(float dt,int index,ArchetypeChunk<EntityStore> chunk,Store<EntityStore> store,CommandBuffer<EntityStore> commands){
             var helper=ACTIVE.get(store.getExternalData().getWorld());if(helper==null)return;
             var ref=chunk.getReferenceTo(index);var input=chunk.getComponent(index,PlayerInput.getComponentType());
@@ -226,7 +224,7 @@ final class GravityField {
         }
     }
     static final class MotionSystem extends EntityTickingSystem<EntityStore> {
-        @Override public Query<EntityStore> getQuery(){return Query.and(TransformComponent.getComponentType(),Velocity.getComponentType(),Query.or(Player.getComponentType(),NPCEntity.getComponentType(),ItemComponent.getComponentType()));}
+        @Override public Query<EntityStore> getQuery(){return Query.and(TransformComponent.getComponentType(),Velocity.getComponentType(),Query.or(Player.getComponentType(),NPCComponent.getComponentType(),ItemComponent.getComponentType()));}
         @Override public boolean isParallel(int size,int tasks){return false;}
         @Override public Set<Dependency<EntityStore>> getDependencies(){return Set.of(
                 new SystemDependency<>(Order.AFTER,ItemPrePhysicsSystem.class),new SystemDependency<>(Order.BEFORE,ItemPhysicsSystem.class),
@@ -241,7 +239,7 @@ final class GravityField {
         }
     }
     static final class CleanupSystem extends RefSystem<EntityStore> {
-        @Override public Query<EntityStore> getQuery(){return Query.or(PlayerRef.getComponentType(),NPCEntity.getComponentType());}
+        @Override public Query<EntityStore> getQuery(){return Query.or(PlayerRef.getComponentType(),NPCComponent.getComponentType());}
         @Override public void onEntityAdded(Ref<EntityStore> ref,AddReason reason,Store<EntityStore> store,CommandBuffer<EntityStore> commands){}
         @Override public void onEntityRemove(Ref<EntityStore> ref,RemoveReason reason,Store<EntityStore> store,CommandBuffer<EntityStore> commands){
             var helper=ACTIVE.get(store.getExternalData().getWorld());if(helper!=null){helper.restore(ref,commands);helper.restoreDrift(ref,commands);helper.samples.remove(ref);}

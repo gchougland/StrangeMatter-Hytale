@@ -3,7 +3,6 @@ package com.hexvane.strangematter.anomaly;
 import com.hexvane.strangematter.util.WorldAccess;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import org.joml.Vector3d;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -39,12 +38,12 @@ final class WarpLandingLoads {
     /** At most eight nine-column areas per world, released after approach/arrival or cancellation. */
     private static final class Landing {
         final Set<Long> area;
-        final Map<Long,WorldChunk> retained=new HashMap<>();
+        final Map<Long,WorldAccess.LoadedColumn> retained=new HashMap<>();
         BooleanSupplier current;
         long until;
         long arrivalUntil;
         Landing(Set<Long> area,BooleanSupplier current,long until){this.area=Set.copyOf(area);this.current=current;this.until=until;}
-        void release(){retained.values().forEach(WorldChunk::removeKeepLoaded);retained.clear();}
+        void release(){retained.values().forEach(WorldAccess.LoadedColumn::removeKeepLoaded);retained.clear();}
     }
     private final Map<World,InWorld> requests=new ConcurrentHashMap<>();
     private final BiFunction<World,Long,CompletableFuture<?>> loader;
@@ -104,14 +103,14 @@ final class WarpLandingLoads {
     private static void refresh(World world,Landing landing){
         for(long index:landing.area){
             var chunk=WorldAccess.inMemory(world,index);var previous=landing.retained.get(index);
-            if(previous!=chunk){
+            if(!java.util.Objects.equals(previous,chunk)){
                 if(previous!=null){previous.removeKeepLoaded();landing.retained.remove(index);}
                 if(chunk!=null){chunk.addKeepLoaded();landing.retained.put(index,chunk);}
             }
             if(chunk!=null){
                 // KeepLoaded only prevents removal. Native unloading can still park
-                // a retained column, and SET_TICKING alone does not reset its active timer.
-                chunk.resetKeepAlive();chunk.resetActiveTimer();WorldAccess.resume(chunk);
+                // a retained column; resuming it lets its sections tick again.
+                chunk.resetKeepAlive();WorldAccess.resume(chunk);
             }
         }
     }

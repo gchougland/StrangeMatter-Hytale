@@ -34,7 +34,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 
 import java.util.*;
@@ -48,6 +48,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class MobilityTools {
     private static final String BOARD = "SM_Hoverboard", BOARD_ROLE = "SM_Hoverboard_Mount", IMPRINTER = "SM_Echoform_Imprinter";
     static final float BOARD_SCALE = 2, BOARD_ANCHOR_Y = 1.64f;
+    /** The seat node of hoverboard_mount.blockymodel, on its grip top at BOARD_ANCHOR_Y. */
+    static final String BOARD_SEAT_NODE = "Mount-Attachment";
     // Entity artwork uses 64 units per block. At scale 2, shifting the original
     // roots 43.98 units puts each grip top (8.5 units) exactly at the rider anchor.
     // The collider and mounted controller keep their existing native feet origin.
@@ -117,7 +119,7 @@ public final class MobilityTools {
         HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
         Rotation3f rotation = new Rotation3f();
         if (head != null) rotation.setYaw(head.getRotation().yaw());
-        var mount = new NPCMountComponent(); mount.setOriginalRoleIndex(role); mount.setOwnerPlayerRef(playerRef); mount.setAnchor(0, BOARD_ANCHOR_Y, 0);
+        var mount = new NPCMountComponent(); mount.setOriginalRoleName(BOARD_ROLE); mount.setOwnerPlayerRef(playerRef); mount.setAnchorNodeName(BOARD_SEAT_NODE);
         Model model = boardModel(modelAsset);
         // The client mount controller expects a feet origin. Do not compensate for a negative
         // collider here: model, collider, eye height and rider anchor share the same origin.
@@ -184,7 +186,7 @@ public final class MobilityTools {
     private void beginScan(PlayerRef player, Store<EntityStore> store, Ref<EntityStore> target, boolean automatic) {
         Ref<EntityStore> ref = player.getReference();
         if (ref == null || !ref.isValid() || target == null || !target.isValid() || target.equals(ref) || target.getStore() != store) { say(player, "Aim at a creature or player within five blocks."); return; }
-        if (store.getComponent(target, NPCEntity.getComponentType()) == null && store.getComponent(target, Player.getComponentType()) == null) { say(player, "The imprinter requires a living echoform."); return; }
+        if (store.getComponent(target, NPCComponent.getComponentType()) == null && store.getComponent(target, Player.getComponentType()) == null) { say(player, "The imprinter requires a living echoform."); return; }
         Scan scan = new Scan(store.getExternalData().getWorld(), player, target, System.nanoTime(), automatic);
         if (!validScan(scan, store)) { say(player, "Keep the target in sight within five blocks."); return; }
         scans.put(player.getUuid(), scan);
@@ -255,7 +257,7 @@ public final class MobilityTools {
     private static Model cosmeticModel(Model appearance, Model body) {
         return new Model(appearance.getModelAssetId(), appearance.getScale(), appearance.getRandomAttachmentIds(), appearance.getAttachments(), body.getBoundingBox(),
                 appearance.getModel(), appearance.getTexture(), appearance.getGradientSet(), appearance.getGradientId(), body.getEyeHeight(), body.getCrouchOffset(), body.getSittingOffset(), body.getSleepingOffset(),
-                appearance.getAnimationSetMap(), body.getCamera(), appearance.getLight(), appearance.getParticles(), appearance.getTrails(), body.getPhysicsValues(), body.getDetailBoxes(), appearance.getPhobia(), appearance.getPhobiaModelAssetId());
+                appearance.getAnimationSetMap(), body.getCamera(), appearance.getLight(), appearance.getParticles(), appearance.getTrails(), appearance.getBlockCollisionEffects(), body.getPhysicsValues(), body.getDetailBoxes(), appearance.getPhobia(), appearance.getPhobiaModelAssetId());
     }
     private void revert(UUID uuid, boolean announce) {
         Morph morph = morphs.remove(uuid);
@@ -318,7 +320,7 @@ public final class MobilityTools {
             if (viewer != null && viewer.sent.containsKey(ride.board()) && mountPresented.add(ride.player().getUuid())) {
                 // The native OnAdd packet may precede the first entity update on a fresh spawn.
                 // Reassert once after the tracker has sent the board, never every tick.
-                ride.player().getPacketHandler().write(new MountNPC(0, BOARD_ANCHOR_Y, 0, ride.networkId()));
+                ride.player().getPacketHandler().write(new MountNPC(BOARD_SEAT_NODE, ride.networkId()));
                 ride.pose().replayOwner(ride.player(), store);
             }
             // Leave mounted velocity and transforms to the native rider controller.

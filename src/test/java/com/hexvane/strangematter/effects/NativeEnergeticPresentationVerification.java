@@ -35,7 +35,7 @@ public final class NativeEnergeticPresentationVerification {
             require(parts.size()==path.size()-1 && parts.size()<=56,"One bounded oriented segment connects every pair of arc vertices");
             for(int i=0;i<parts.size();i++) {
                 var segment=parts.get(i);var r=segment.rotation();
-                var packet=new SpawnParticleSystem("SM_Stabilizer_Link",new Position(segment.midpoint().x,segment.midpoint().y,segment.midpoint().z),
+                var packet=new SpawnParticleSystem("SM_Stabilizer_Link",null,new Position(segment.midpoint().x,segment.midpoint().y,segment.midpoint().z),
                     new Direction(r.yaw(),r.pitch(),0),segment.length(),null,.30f);
                 var bytes=MemorySegment.ofArray(new byte[packet.computeSize()]);packet.serialize(bytes,0);
                 var decoded=SpawnParticleSystem.toObject(bytes);

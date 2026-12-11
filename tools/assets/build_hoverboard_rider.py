@@ -15,7 +15,7 @@ COMMON = ROOT / 'src/main/resources/Common'
 NATIVE = render.NATIVE
 DEST = COMMON / 'Characters/Animations/StrangeMatter/Hoverboard'
 PLAYER_ANIMATIONS = ROOT / 'src/main/resources/Server/Item/Animations/StrangeMatter/SM_Hoverboard_Rider.json'
-RIG = render.read(NATIVE / 'Characters/Player_With_Face.blockymodel')
+RIG = render.read(NATIVE / 'Characters/Player.blockymodel')
 
 
 def nodes(model):

@@ -108,13 +108,13 @@ public final class NativeAnomalyPlacementVerification {
             finally {terrain.stopWorld(world);terrain.tick(world,List.of(),.05);}
         }finally {service.stopWorld(world);}
     }
-    private static void geology(WorldChunk chunk){
+    private static void geology(WorldAccess.LoadedColumn chunk){
         for(int x=0;x<32;x++)for(int z=0;z<32;z++){
             for(int y=201;y<WorldAccess.BUILD_HEIGHT;y++)set(chunk,x,y,z,"Empty");
             set(chunk,x,200,z,"Soil_Dirt");for(int y=194;y<=199;y++)set(chunk,x,y,z,"Rock_Stone");
         }
         GenerationColumn.loaded(chunk).updateHeights();
     }
-    private static void set(WorldChunk chunk,int x,int y,int z,String id){int block=BlockType.getAssetMap().getIndex(id);require(block>=0,"Native placement asset "+id);WorldAccess.section(chunk,y).set(x,y,z,block,0,0);}
+    private static void set(WorldAccess.LoadedColumn chunk,int x,int y,int z,String id){int block=BlockType.getAssetMap().getIndex(id);require(block>=0,"Native placement asset "+id);WorldAccess.section(chunk,y).set(x,y,z,block,0,0);}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

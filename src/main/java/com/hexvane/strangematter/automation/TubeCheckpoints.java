@@ -51,7 +51,7 @@ final class TubeCheckpoints {
         // Legacy savers serialize the entire column holder; use the same exclusion flag as native saves.
         column.setSaving(true);column.markNeedsSaving();
         boolean dispatched=false;
-        try{var saved=saver.saveChunkColumn(column.getX(),column.getZ(),store,column.getReference(),world,queue::releaseInFlight);dispatched=true;queue.pushSavingFuture(saved);
+        try{var saved=saver.saveChunkColumn(column.getX(),column.getZ(),store,column.ref(),world,queue::releaseInFlight);dispatched=true;queue.pushSavingFuture(saved);
             return saved.whenCompleteAsync((v,error)->{if(error!=null)column.markNeedsSaving();column.setSaving(false);},world);}
         finally{if(!dispatched){column.setSaving(false);column.markNeedsSaving();queue.releaseInFlight();}}
     }

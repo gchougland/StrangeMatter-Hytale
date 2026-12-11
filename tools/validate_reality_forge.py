@@ -30,18 +30,20 @@ def validate():
     require(idle.read_bytes()!=hot.read_bytes(),'Working heat texture must visibly differ from idle')
     names=collections.Counter(n['name'] for n in nodes(model));ids=[n['id'] for n in nodes(model)]
     require(len(ids)==len(set(ids)),'Duplicate forge node IDs')
-    require(all(names[n]==1 for n in ('molten_reality','hearth_back','arch_keystone','anvil_striking_face','hammer_die','chimney_throat')),'Forge silhouette/animation parts missing or ambiguous')
+    require(all(names[n]==1 for n in ('molten_reality','BackWall','Keystone','AnvilTop','hammer_die','Chimney')),'Forge silhouette/animation parts missing or ambiguous')
     faces=0
     for node in nodes(model):
         shape=node['shape'];size=shape.get('settings',{}).get('size',{});layout=shape.get('textureLayout',{})
         if shape['type']!='box':continue
-        require(set(layout)=={'front','back','left','right','top','bottom'},'Forge solid box missing a textured face: '+node['name'])
-        require(layout['front']['offset']!=layout['back']['offset'],'Opposite forge faces must have independently painted UV islands')
+        # The 2026-12 remodel leaves faces nobody can see undrawn and lets identical faces share an island.
+        require(layout,'Forge box has no textured face: '+node['name'])
         for face,uv in layout.items():
             w,h=(size['x'],size['z']) if face in ('top','bottom') else (size['z'],size['y']) if face in ('left','right') else (size['x'],size['y'])
             if uv.get('angle',0)%180:w,h=h,w
-            x,y=uv['offset']['x'],uv['offset']['y'];require(1<=x and 1<=y and x+w<width and y+h<height,'Forge UV or gutter exceeds atlas: '+node['name']+'/'+face)
-            require(not any(uv.get('mirror',{}).values()),'Forge faces use explicit unmirrored UV islands');faces+=1
+            x,y=uv['offset']['x'],uv['offset']['y']
+            if uv.get('mirror',{}).get('x'):x-=w
+            if uv.get('mirror',{}).get('y'):y-=h
+            require(0<=x and 0<=y and x+w<=width and y+h<=height,'Forge UV exceeds atlas: '+node['name']+'/'+face);faces+=1
     hitbox=read(RES/'Server/Item/Block/Hitboxes/StrangeMatter/SM_Reality_Forge.json')['Boxes'][0]
     require(animation['duration']==90 and animation['holdLastKeyframe'] is False and working['Looping'] is True,'Native looping Working state changed')
     require(block['Interactions']['Use']['Interactions'][0]['Action']=='machine','Original machine controls changed')

@@ -14,7 +14,7 @@ import com.hypixel.hytale.server.core.modules.entity.player.PlayerInput;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
@@ -90,7 +90,7 @@ public final class NativeGravityPlayerVerification {
         // Native implementation explicitly matches the client's Add semantics and preserves X/Z.
         var store=world.getEntityStore().getStore();var npc=NPCPlugin.get().spawnNPC(store,"Cow",null,new Vector3d(centre).add(12,0,0),new Rotation3f()).first();
         try{
-            var controller=store.getComponent(npc,NPCEntity.getComponentType()).getRole().getActiveMotionController();
+            var controller=store.getComponent(npc,NPCComponent.getComponentType()).getRole().getActiveMotionController();
             controller.setKnockbackScale(1);controller.clearExternalForces();controller.setVelocity(new Vector3d(7,-8,-3),null,false);
             controller.addVelocity(new Vector3d(0,GravityMomentum.liftDelta(-8,.75),0),null);
             require(controller.getExternalVelocity().lengthSquared()==0,"Native Set and Add both stay in the applied velocity list, outside the scaled external channel");

@@ -29,7 +29,7 @@ public final class LivePageVerification {
     }
     public static void main(String[] args) throws Exception {
         dynamicValueEvents();
-        actualNativeAdapterEvents();
+        actualNativeAdapterEvents(null);
         PageManager manager = new PageManager();
         TestPage page = new TestPage();
         // Reflection is confined to this test: a socket/player is unnecessary to reproduce
@@ -161,7 +161,16 @@ public final class LivePageVerification {
         }
         @Override public void writeNoCache(com.hypixel.hytale.protocol.ToClientPacket packet) { write(packet); }
     }
-    private static void actualNativeAdapterEvents() throws Exception {
+    /**
+     * Needs a running server since 0.8: a PlayerRef registers on the server's event bus. Inside a server the plugin's
+     * own transport is already registered and, by design, consumes owned events for players it does not know, so pass
+     * it as {@code live}; a second transport would never see them. With null, this creates and closes its own.
+     */
+    public static void actualNativeAdapterEvents(LivePageTransport live) throws Exception {
+        if (com.hypixel.hytale.server.core.Options.getOptionSet() == null) {
+            System.out.println("SKIPPED: native packet adapter page events need a live server (runs in the native world harness).");
+            return;
+        }
         var unsafeClass=Class.forName("sun.misc.Unsafe");var field=unsafeClass.getDeclaredField("theUnsafe");field.setAccessible(true);
         var socket=(RecordingGameHandler)unsafeClass.getMethod("allocateInstance",Class.class).invoke(field.get(null),RecordingGameHandler.class);
         socket.sent=new ArrayList<>();
@@ -169,7 +178,7 @@ public final class LivePageVerification {
         socket.setPlayerRef(player);
         var manager=new PageManager();manager.init(player,null);
         var world=new WorldQueue();var received=new ArrayList<String>();
-        try(var transport=new LivePageTransport()){
+        try(var owned=live==null?new LivePageTransport():null){var transport=live==null?owned:live;
             TestPage page=new TestPage();var pageField=PageManager.class.getDeclaredField("legacyCustomPage");pageField.setAccessible(true);pageField.set(manager,page);
             var lease=transport.register(player,world,()->manager.getCustomPage()==page,data->{
                 received.add(data.action+":"+data.value);
@@ -204,12 +213,12 @@ public final class LivePageVerification {
             require(received.getLast().equals("fallback:begin"), "Actual native PageManager raw callback still routes a validated control when an adapter forwards it");
             nativeLease.close(); pageField.set(manager, null);
         }
-        nativeObservationRecovery(player, socket);
+        nativeObservationRecovery(player, socket, live);
         com.hexvane.strangematter.ui.gadget.GadgetHudVerification.verify(player, socket.sent);
         System.out.println("PASS: actual native adapter + wire-decoded Insert/Close events, extra client fields, encoded page identity, and native Close under pending ACK.");
     }
     private static void nativeObservationRecovery(com.hypixel.hytale.server.core.universe.PlayerRef player,
-                                                   RecordingGameHandler socket) throws Exception {
+                                                   RecordingGameHandler socket, LivePageTransport live) throws Exception {
         var manager = new PageManager(); manager.init(player, null);
         var page = new TestPage();
         var pageField = PageManager.class.getDeclaredField("legacyCustomPage"); pageField.setAccessible(true); pageField.set(manager, page);
@@ -219,7 +228,7 @@ public final class LivePageVerification {
         var probeField = LivePageTransport.Lease.class.getDeclaredField("nativeProbe"); probeField.setAccessible(true);
         var world = new WorldQueue(); var clock = new AtomicLong();
         var inputs = new ArrayList<String>(); var probes = new ArrayList<String>();
-        try (var transport = new LivePageTransport()) {
+        try (var owned = live == null ? new LivePageTransport() : null) { var transport = live == null ? owned : live;
             var lease = transport.register(player, world, () -> manager.getCustomPage() == page,
                     data -> inputs.add(data.action), clock::get);
             var connection = (LivePageTransport.Connection) connectionField.get(lease);

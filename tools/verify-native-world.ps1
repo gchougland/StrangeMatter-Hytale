@@ -3,27 +3,29 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $projectRoot
 try {
-    if (-not $SkipBuild) { & "$PSScriptRoot/build.ps1" -Tasks @('jar', 'testClasses') }
-    $serverJar = Join-Path $projectRoot 'build/deps/HytaleServer.jar'
+    # The Gradle task nativeWorldJar packages the mod jar, the native fixtures and the test manifest.
+    if (-not $SkipBuild) { & "$PSScriptRoot/build.ps1" -Tasks @('nativeWorldJar') }
     $gamePath = Join-Path $env:APPDATA 'Hytale/install/release/package/game/latest'
+    $serverJar = Join-Path $projectRoot 'build/deps/HytaleServer.jar'
+    if (-not (Test-Path -LiteralPath $serverJar)) { $serverJar = Join-Path $gamePath 'Server/HytaleServer.jar' }
     $assetsZip = Join-Path $gamePath 'Assets.zip'
-    $modJar = Get-ChildItem -LiteralPath (Join-Path $projectRoot 'build/libs') -Filter 'StrangeMatter-*.jar' |
-        Where-Object Name -NotMatch '-(sources|javadoc)\.jar$' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-    $testClasses = Join-Path $projectRoot 'build/classes/java/test'
-    $testClass = 'com/hexvane/strangematter/equipment/NativeWorldVerification.class'
-    foreach ($required in @($serverJar, $assetsZip, (Join-Path $testClasses $testClass))) {
-        if (-not (Test-Path -LiteralPath $required)) { throw "Missing test input: $required. Build the project and install Hytale first." }
+    $nativeJar = Join-Path $projectRoot 'build/native-world/StrangeMatter-NativeWorld.jar'
+    foreach ($required in @($serverJar, $assetsZip, $nativeJar)) {
+        if (-not (Test-Path -LiteralPath $required)) { throw "Missing test input: $required. Build nativeWorldJar and install Hytale first." }
     }
-    if (-not $modJar) { throw 'The production StrangeMatter jar has not been built.' }
-    $javaCommand = (Get-Command java -ErrorAction Stop).Source
-    $jarCommand = (Get-Command jar -ErrorAction Stop).Source
+    $javaCommand = Get-Command java -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1
+    if (-not $javaCommand -and $env:JAVA_HOME) { $javaCommand = Join-Path $env:JAVA_HOME 'bin/java.exe' }
+    if (-not $javaCommand -or -not (Test-Path -LiteralPath $javaCommand)) {
+        $javaCommand = Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE '.jdks') -Filter java.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object FullName -Match 'temurin-25' | Select-Object -ExpandProperty FullName -First 1
+    }
+    if (-not $javaCommand) { throw 'Java 25 was not found on PATH, in JAVA_HOME or under ~/.jdks.' }
     $runRoot = Join-Path $projectRoot $(if ($Benchmarks) { 'build/performance-runs' } else { 'build/native-world-run' })
     if (-not $RunName) { $RunName = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + ([guid]::NewGuid().ToString('N').Substring(0, 8)) }
     $runPath = Join-Path $runRoot $runName
     if (Test-Path -LiteralPath $runPath) { throw "Test run already exists: $runPath" }
     $modsPath = Join-Path $runPath 'mods'
-    $manifestPath = Join-Path $runPath 'test-manifest'
-    New-Item -ItemType Directory -Force $modsPath, $manifestPath | Out-Null
+    New-Item -ItemType Directory -Force $modsPath | Out-Null
     $snapshotCopy = $null
     $snapshotOriginal = $null
     $snapshotHash = $null
@@ -41,92 +43,9 @@ try {
         }
         Set-Content -LiteralPath (Join-Path $snapshotDirectory 'source-sha256.txt') -Value $snapshotHash -Encoding ascii
     }
-    $testJar = Join-Path $modsPath 'StrangeMatter-Smoke.jar'
-    Copy-Item -LiteralPath $modJar.FullName -Destination $testJar
-    $manifest = Get-Content -LiteralPath 'src/main/resources/manifest.json' -Raw | ConvertFrom-Json
-    $manifest.Main = 'com.hexvane.strangematter.equipment.NativeWorldVerification'
-    $manifest.Dependencies = @{ 'Hytale:Universe' = '*'; 'Hytale:Memories' = '*' }
-    $manifest | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $manifestPath 'manifest.json') -Encoding utf8
-    # Select exactly the same fixtures before updating the archive once. Keep the
-    # wildcard scope local to each package, including matching inner classes.
-    $fixtureClasses = [System.Collections.Generic.List[string]]::new()
-    $fixtureClasses.Add($testClass)
-    foreach ($package in @('dev/zero/atlasaudit', 'com/hexvane/strangematter/diagnostics')) {
-        foreach ($fixture in Get-ChildItem -LiteralPath (Join-Path $testClasses $package) -Filter '*.class') {
-            $fixtureClasses.Add("$package/$($fixture.Name)")
-        }
-    }
-    $fixtureClasses.Add('com/hexvane/strangematter/research/ResearchNoteVerification.class')
-    $researchFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/research'
-    foreach ($fixture in Get-ChildItem -LiteralPath $researchFixturePath -Filter 'GadgetEnergyResearchVerification*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/research/$($fixture.Name)")
-    }
-    foreach ($fixture in Get-ChildItem -LiteralPath $researchFixturePath -Filter 'ResearchUnlockVerification*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/research/$($fixture.Name)")
-    }
-    foreach ($fixture in Get-ChildItem -LiteralPath $researchFixturePath -Filter 'ResearchAdminVerification*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/research/$($fixture.Name)")
-    }
-    $fixtureClasses.Add('com/hexvane/strangematter/machine/NativeMachineVerification.class')
-    $fixtureClasses.Add('com/hexvane/strangematter/machine/NativeMachineWorkVerification.class')
-    $machineFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/machine'
-    foreach ($fixture in Get-ChildItem -LiteralPath $machineFixturePath -Filter 'NativePower*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/machine/$($fixture.Name)")
-    }
-    foreach ($fixture in Get-ChildItem -LiteralPath $machineFixturePath -Filter 'NativeNullifierContentVerification*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/machine/$($fixture.Name)")
-    }
-    $fixtureClasses.Add('com/hexvane/strangematter/machine/MachineControlsVerification.class')
-    $anomalyFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/anomaly'
-    foreach ($fixture in Get-ChildItem -LiteralPath $anomalyFixturePath -Filter 'Native*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/anomaly/$($fixture.Name)")
-    }
-    $equipmentFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/equipment'
-    $automationFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/automation'
-    if (Test-Path -LiteralPath $automationFixturePath) {
-        foreach ($fixture in Get-ChildItem -LiteralPath $automationFixturePath -Filter 'Native*.class') {
-            $fixtureClasses.Add("com/hexvane/strangematter/automation/$($fixture.Name)")
-        }
-    }
-    $uiFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/ui'
-    foreach ($fixture in Get-ChildItem -LiteralPath $uiFixturePath -Filter 'Native*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/ui/$($fixture.Name)")
-    }
-    $effectsFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/effects'
-    foreach ($fixture in Get-ChildItem -LiteralPath $effectsFixturePath -Filter 'Native*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/effects/$($fixture.Name)")
-    }
-    $blockFixturePath = Join-Path $testClasses 'com/hexvane/strangematter/block'
-    foreach ($fixture in Get-ChildItem -LiteralPath $blockFixturePath -Filter 'Native*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/block/$($fixture.Name)")
-    }
-    foreach ($fixture in Get-ChildItem -LiteralPath $equipmentFixturePath -Filter 'Native*.class') {
-        $fixtureClasses.Add("com/hexvane/strangematter/equipment/$($fixture.Name)")
-    }
-    $jarArguments = [System.Collections.Generic.List[string]]::new()
-    foreach ($argument in @('--update', '--file', $testJar)) { $jarArguments.Add($argument) }
-    $selectedFixtures = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    foreach ($relativeClass in $fixtureClasses) {
-        # NativeWorldVerification is also matched by equipment/Native*.class.
-        # Repeated old updates replaced the same entry; one update needs it once.
-        if (-not $selectedFixtures.Add($relativeClass)) { continue }
-        if (-not (Test-Path -LiteralPath (Join-Path $testClasses $relativeClass) -PathType Leaf)) {
-            throw "Missing native world fixture: $relativeClass"
-        }
-        foreach ($argument in @('-C', $testClasses, $relativeClass)) { $jarArguments.Add($argument) }
-    }
-    foreach ($argument in @('-C', $manifestPath, 'manifest.json')) { $jarArguments.Add($argument) }
-    foreach ($argument in @('-C', (Join-Path $PSScriptRoot 'diagnostics'), 'atlas-audit-LICENSE.txt')) { $jarArguments.Add($argument) }
-    # A UTF8 argument file avoids Windows command length limits. Quote every token
-    # using jar's argument file grammar, not shell interpolation. Preserve spaces,
-    # backslashes and the dollar signs in compiled inner class filenames.
-    $jarArgsPath = Join-Path $runPath 'package-native-world.args'
-    $argumentLines = [string[]]@($jarArguments | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' })
-    [System.IO.File]::WriteAllLines($jarArgsPath, $argumentLines, [System.Text.UTF8Encoding]::new($false))
-    & $jarCommand ("@" + $jarArgsPath)
-    if ($LASTEXITCODE -ne 0) { throw "Could not package the native world test jar: exit $LASTEXITCODE" }
+    Copy-Item -LiteralPath $nativeJar -Destination (Join-Path $modsPath 'StrangeMatter-NativeWorld.jar')
     # This avoids Hytale 0.6.4's bare-mode first-run temporary-writer bug; this isolated file grants no user permissions.
-    Set-Content -LiteralPath (Join-Path $runPath 'permissions.json') -Value '{"users":{},"groups":{}}' -Encoding utf8
+    [System.IO.File]::WriteAllText((Join-Path $runPath 'permissions.json'), '{"users":{},"groups":{}}', [System.Text.UTF8Encoding]::new($false))
     Push-Location $runPath
     try {
         # The current server rejects bare mode's empty listener list. An ephemeral loopback
@@ -134,8 +53,11 @@ try {
         $benchmarkFlag = '-Dstrangematter.benchmarks=' + $Benchmarks.IsPresent.ToString().ToLowerInvariant()
         $snapshotFlags = @()
         if ($snapshotCopy) { $snapshotFlags += '-Dstrangematter.powerSnapshotRegion=' + $snapshotCopy }
+        # Windows PowerShell 5.1 turns redirected native stderr into error records; the exit code and log decide the result.
+        $ErrorActionPreference = 'Continue'
         & $javaCommand -Xmx3G $benchmarkFlag @snapshotFlags -jar $serverJar --bind 127.0.0.1:0 --assets $assetsZip --disable-sentry --disable-file-watcher --auth-mode offline --log 'HytaleServer:INFO,PluginManager:INFO,Strange Matter|P:INFO' *> native-world.log
         $serverExit = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
         if ($snapshotCopy -and ((Get-FileHash -LiteralPath $snapshotCopy -Algorithm SHA256).Hash -ne $snapshotHash -or
             (Get-FileHash -LiteralPath $snapshotOriginal -Algorithm SHA256).Hash -ne $snapshotHash)) {
             throw 'Power snapshot integrity check failed: the original and disposable copy must remain byte-identical.'

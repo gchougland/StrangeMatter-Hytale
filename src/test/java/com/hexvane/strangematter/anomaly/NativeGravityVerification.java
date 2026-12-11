@@ -28,7 +28,7 @@ import com.hypixel.hytale.server.core.modules.physics.component.PhysicsValues;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Files;
@@ -58,7 +58,7 @@ public final class NativeGravityVerification {
             store.getComponent(item,ItemComponent.getComponentType()).setPickupDelay(60);
             var itemControl=store.addEntity(ItemComponent.generateItemDrop(store,new ItemStack("SM_Raw_Resonite",1),new Vector3d(31,65,23),new Rotation3f(),0,0,0),AddReason.SPAWN);refs.add(itemControl);
             var itemPhysics=store.getComponent(item,PhysicsValues.getComponentType());
-            var npcRole=store.getComponent(cow,NPCEntity.getComponentType()).getRole();var controller=npcRole.getActiveMotionController();
+            var npcRole=store.getComponent(cow,NPCComponent.getComponentType()).getRole();var controller=npcRole.getActiveMotionController();
             require(!SplitVelocity.SHOULD_MODIFY_VELOCITY,"Native split velocity feature is enabled, matching the client movement contract");
             controller.getExternalVelocity().set(0,-20,0);
             var separate=new VelocityConfig();separate.setAirResistance(1);separate.setAirResistanceMax(1);
@@ -97,7 +97,7 @@ public final class NativeGravityVerification {
             require(y(store,control)<63&&y(store,itemControl)<63,"Out-of-range native control NPC and item still fall normally");
             require(store.getComponent(item,ItemComponent.getComponentType()).getItemStack().equals(payload),"Floating drop keeps exact quantity and metadata");
             require(store.getComponent(item,PhysicsValues.getComponentType())==itemPhysics,"Zero G never replaces serialized item physics");
-            require(store.getComponent(cow,NPCEntity.getComponentType()).getRole()==npcRole&&npcRole.getActiveMotionController()==controller,"NPC keeps its original brain, role and native controller");
+            require(store.getComponent(cow,NPCComponent.getComponentType()).getRole()==npcRole&&npcRole.getActiveMotionController()==controller,"NPC keeps its original brain, role and native controller");
             require(store.getComponent(player.ref(),ModelComponent.getComponentType())==model,"Player avatar remains untouched");
 
             int beforeImpulse=forces(player).size();
@@ -197,7 +197,7 @@ public final class NativeGravityVerification {
         if(transform==null)return "no transform";
         var position=transform.getPosition();var velocity=store.getComponent(ref,Velocity.getComponentType());
         var below=WorldAccess.blockType(store.getExternalData().getWorld(),(int)Math.floor(position.x),(int)Math.floor(position.y)-1,(int)Math.floor(position.z));
-        var npc=store.getComponent(ref,NPCEntity.getComponentType());
+        var npc=store.getComponent(ref,NPCComponent.getComponentType());
         return "position="+position+", velocity="+(velocity==null?"none":velocity.getVelocity())+", below="+(below==null?"unloaded":below.getId())
                 +(npc==null||npc.getRole()==null?"":", external="+npc.getRole().getActiveMotionController().getExternalVelocity());
     }

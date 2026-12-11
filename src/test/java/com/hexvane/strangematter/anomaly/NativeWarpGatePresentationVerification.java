@@ -85,7 +85,7 @@ public final class NativeWarpGatePresentationVerification {
         boundary.x+=.001;long chunk=ChunkUtil.indexChunkFromBlock((int)Math.floor(boundary.x),(int)Math.floor(boundary.z));var resident=WorldAccess.inMemory(world,chunk);
         clear(subject,observer);effects.gateParticles(world,boundary,false);
         require(subject.packets().ofType(SpawnParticleSystem.class).isEmpty()&&observer.packets().ofType(SpawnParticleSystem.class).isEmpty(),"A gate just beyond the 96-block boundary emits no viewer packets");
-        require(WorldAccess.inMemory(world,chunk)==resident,"Visual range checks never load remote terrain");
+        require(java.util.Objects.equals(WorldAccess.inMemory(world,chunk),resident),"Visual range checks never load remote terrain");
     }
     private static void serviceCadence(World world,NativePlayerFixture subject,NativePlayerFixture observer)throws Exception{
         var service=new AnomalyService(Files.createTempDirectory("sm-gate-presentation-"));service.naturalGeneration=false;

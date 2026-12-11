@@ -9,8 +9,8 @@
       "tierModels": [
         "Blocks/StrangeMatter/Automation/resonant_separator.blockymodel"
       ],
-      "texture": "Blocks/StrangeMatter/Automation/automation.png",
-      "workingTexture": "Blocks/StrangeMatter/Automation/automation_working.png",
+      "texture": "Blocks/StrangeMatter/Automation/resonant_separator.png",
+      "workingTexture": "Blocks/StrangeMatter/Automation/resonant_separator.png",
       "animation": "Blocks/StrangeMatter/Automation/resonant_separator_working.blockyanim",
       "animationSeconds": 4,
       "tiers": 1,
@@ -38,8 +38,8 @@
         "Blocks/StrangeMatter/Automation/flux_furnace.blockymodel",
         "Blocks/StrangeMatter/Automation/flux_furnace_tier2.blockymodel"
       ],
-      "texture": "Blocks/StrangeMatter/Automation/automation.png",
-      "workingTexture": "Blocks/StrangeMatter/Automation/automation_working.png",
+      "texture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
+      "workingTexture": "Blocks/StrangeMatter/Automation/flux_furnace.png",
       "animation": "Blocks/StrangeMatter/Automation/flux_furnace_working.blockyanim",
       "animationSeconds": 4,
       "tiers": 2,
@@ -68,8 +68,8 @@
         "Blocks/StrangeMatter/Automation/pattern_assembler_tier2.blockymodel",
         "Blocks/StrangeMatter/Automation/pattern_assembler_tier3.blockymodel"
       ],
-      "texture": "Blocks/StrangeMatter/Automation/automation.png",
-      "workingTexture": "Blocks/StrangeMatter/Automation/automation_working.png",
+      "texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
+      "workingTexture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
       "animation": "Blocks/StrangeMatter/Automation/pattern_assembler_working.blockyanim",
       "animationSeconds": 4,
       "tiers": 3,

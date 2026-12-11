@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
-import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkLightDataBuilder;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkLightData;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.lighting.FloodLightCalculation;
 import java.util.Arrays;
@@ -38,12 +38,14 @@ public final class NativeFloorLightingVerification {
 
         // Run the installed solver, not a reimplementation. It reads actual
         // loaded BlockType RGB and opacity, including encoded On/Off state IDs.
-        var solver=new DarkRoomSolver();
-        var flood=FloodLightCalculation.class.getDeclaredMethod("floodChunkSection",HeightmapColumn.class,BlockSection.class,FluidSection.class,int.class);
+        // 0.8 rewrote the solver: local light of one section is floodLocalLight. Section 0 lies
+        // under the origin column's terrain, so the heightmap gives it no sky light.
+        var solver=new FloodLightCalculation(null);
+        var flood=FloodLightCalculation.class.getDeclaredMethod("floodLocalLight",HeightmapColumn.class,BlockSection.class,FluidSection.class,short.class,int.class);
         flood.setAccessible(true);
         for(var type:List.of(lamp,on)) {
             var section=saved(ceiling(type));
-            var light=(ChunkLightDataBuilder)flood.invoke(solver,heights,section,new FluidSection(),0);
+            var light=(ChunkLightData)flood.invoke(solver,heights,section,new FluidSection(),section.getLocalChangeCounter(),0);
             int under=ChunkUtil.indexBlock(X,Y-1,Z),workbench=ChunkUtil.indexBlock(X,Y-3,Z),aboveRoof=ChunkUtil.indexBlock(X,Y+2,Z);
             require(light.getGreenBlockLight(under)==type.getLight().green-1&&light.getBlueBlockLight(under)==type.getLight().blue-1,
                     "Actual native RGB escapes downward from the ceiling diffuser: "+type.getId());
@@ -53,22 +55,17 @@ public final class NativeFloorLightingVerification {
         }
         var savedOff=saved(ceiling(off));
         require(savedOff.get(X,Y,Z)==BlockType.getAssetMap().getIndex(off.getId()),"Native block save roundtrip preserves the Off state");
-        var dark=(ChunkLightDataBuilder)flood.invoke(solver,heights,savedOff,new FluidSection(),0);
+        var dark=(ChunkLightData)flood.invoke(solver,heights,savedOff,new FluidSection(),savedOff.getLocalChangeCounter(),0);
         for(int y=Y;y>=Y-3;y--) {
             int cell=ChunkUtil.indexBlock(X,y,Z);
             require(dark.getRedBlockLight(cell)==0&&dark.getGreenBlockLight(cell)==0&&dark.getBlueBlockLight(cell)==0,"Saved Off panel remains dark in the native solver");
         }
 
-        // Reproduce the old defect with identical seeded RGB in an optical
-        // Solid cell. Native code must reject propagation despite a bright seed.
+        // Regression control: the same ceiling built from Solid-opacity tile stays dark below.
+        // (0.7's propagateLight seed test has no 0.8 equivalent; the solver seeds only emitters.)
         var legacy=ceiling(asset("SM_Resonite_Tile"));
-        var seed=new ChunkLightDataBuilder(legacy.getLocalChangeCounter());int source=ChunkUtil.indexBlock(X,Y,Z);
-        seed.setBlockLight(source,lamp.getLight().red,lamp.getLight().green,lamp.getLight().blue);
-        var queue=new BitSet(ChunkUtil.SIZE_BLOCKS);queue.set(source);
-        var propagate=FloodLightCalculation.class.getDeclaredMethod("propagateLight",BitSet.class,BlockSection.class,ChunkLightDataBuilder.class);
-        propagate.setAccessible(true);propagate.invoke(solver,queue,legacy,seed);
-        require(seed.getGreenBlockLight(source)==lamp.getLight().green&&seed.getGreenBlockLight(ChunkUtil.indexBlock(X,Y-1,Z))==0,
-                "Regression control proves Solid opacity traps the same lamp source RGB");
+        var trapped=(ChunkLightData)flood.invoke(solver,heights,legacy,new FluidSection(),legacy.getLocalChangeCounter(),0);
+        require(trapped.getGreenBlockLight(ChunkUtil.indexBlock(X,Y-1,Z))==0,"Regression control: a Solid ceiling passes no light downward");
 
         var floor=asset("SM_Resonite_Floor_Panel");
         require(floor.getMaterial()==BlockMaterial.Solid&&floor.getOpacity()==Opacity.Solid&&floor.getHitboxType().equals("Full"),"Floor is normal full solid masonry");
@@ -89,10 +86,6 @@ public final class NativeFloorLightingVerification {
     private static BlockSection saved(BlockSection section) {
         String encoded=BlockSection.CODEC.encode(section,new ExtraInfo()).asDocument().toJson();
         return BlockSection.CODEC.decode(BsonDocument.parse(encoded),new ExtraInfo());
-    }
-    private static final class DarkRoomSolver extends FloodLightCalculation {
-        private DarkRoomSolver(){super(null);}
-        @Override protected byte getSkyValue(int chunkY,int x,int y,int z,int sectionY,int height){return 0;}
     }
     private static BlockType asset(String id){var type=BlockType.getAssetMap().getAsset(id);require(type!=null,"Native asset is loaded: "+id);return type;}
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}

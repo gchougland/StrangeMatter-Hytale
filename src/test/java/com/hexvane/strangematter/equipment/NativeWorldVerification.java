@@ -120,6 +120,9 @@ public final class NativeWorldVerification extends JavaPlugin {
         catch(Exception ex){throw new IllegalStateException(ex);}
         try {com.hexvane.strangematter.machine.MachineControlsVerification.verify(world,machines);}
         catch(Exception ex){throw new IllegalStateException(ex);}
+        try {com.hexvane.strangematter.research.ResearchVerification.verifyStoppedWorldReleasesReservations();
+            com.hexvane.strangematter.ui.LivePageVerification.actualNativeAdapterEvents(research.pages());}
+        catch(Exception ex){throw new IllegalStateException(ex);}
         verifyConduits(world);
         verifyPresentationPackets();
         com.hexvane.strangematter.effects.NativeEnergeticPresentationVerification.verify();

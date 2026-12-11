@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxColli
 import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollisionConfig;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.universe.world.storage.component.ChunkSavingSystems;
 import org.joml.Vector3d;
@@ -287,7 +286,7 @@ final class GravityTerrain {
             for(var id:restored)saving.put(id,future);
         }
     }
-    private static WorldChunk chunk(World world,int x,int z){return WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));}
+    private static WorldAccess.LoadedColumn chunk(World world,int x,int z){return WorldAccess.loaded(world,ChunkUtil.indexChunkFromBlock(x,z));}
     private static boolean empty(World world,int x,int y,int z){
         if(y<1||!WorldAccess.present(world,x,y,z))return false;var chunk=chunk(world,x,z);
         return chunk!=null&&WorldAccess.block(chunk,x,y,z)==0&&WorldAccess.fluid(chunk,x,y,z)==0;

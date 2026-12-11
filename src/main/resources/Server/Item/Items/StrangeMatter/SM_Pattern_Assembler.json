@@ -24,7 +24,7 @@
     "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+        "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
         "Weight": 1
       }
     ],
@@ -63,7 +63,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
               "Weight": 1
             }
           ],
@@ -76,7 +76,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler_tier2.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+              "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
               "Weight": 1
             }
           ],
@@ -95,7 +95,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler_tier2.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
               "Weight": 1
             }
           ],
@@ -118,7 +118,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler_tier3.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation.png",
+              "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
               "Weight": 1
             }
           ],
@@ -137,7 +137,7 @@
           "CustomModel": "Blocks/StrangeMatter/Automation/pattern_assembler_tier3.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/StrangeMatter/Automation/automation_working.png",
+              "Texture": "Blocks/StrangeMatter/Automation/pattern_assembler.png",
               "Weight": 1
             }
           ],

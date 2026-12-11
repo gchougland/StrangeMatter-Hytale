@@ -22,7 +22,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import org.joml.Vector3d;
 import java.nio.file.Files;
@@ -58,7 +58,7 @@ public final class NativeThoughtwellVerification {
                     &&phantomId!=store.getComponent(observer.ref(),NetworkId.getComponentType()).getId(),"Native allocator gives the phantom its own entity ID");
             require(store.getComponent(phantom,ModelComponent.getComponentType()).getModel().getModelAssetId().equals(ThoughtwellHallucinations.MODELS[0]),"First apparition is a recognizable native wolf");
             require("Run".equals(store.getComponent(phantom,ActiveAnimationComponent.getComponentType()).getActiveAnimations()[AnimationSlot.Movement.ordinal()]),"Creature uses its native running animation");
-            require(store.getComponent(phantom,NPCEntity.getComponentType())==null
+            require(store.getComponent(phantom,NPCComponent.getComponentType())==null
                     &&store.getComponent(phantom,Intangible.getComponentType())!=null
                     &&store.getArchetype(phantom).contains(EntityStore.REGISTRY.getNonSerializedComponentType()),"Phantom has no NPC AI, no collision and no saved state");
             require(store.getComponent(ref,EntityTrackerSystems.EntityViewer.getComponentType()).sent.containsKey(phantom),"Native tracker sends the phantom to its owner");

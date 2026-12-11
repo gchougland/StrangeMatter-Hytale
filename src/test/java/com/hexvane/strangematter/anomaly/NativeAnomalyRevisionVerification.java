@@ -59,14 +59,14 @@ public final class NativeAnomalyRevisionVerification {
         for(int x=2;x<=12;x++)for(int z=2;z<=12;z++)require("Rock_Lime".equals(WorldAccess.blockType(chunk,x,69,z).getId())&&"Rock_Lime".equals(WorldAccess.blockType(chunk,x,68,z).getId()),"Explicit zero ore probabilities disable guaranteed deposit");
         System.out.println("NATIVE_ANOMALY_REVISION_PASSED: actual rift health delta and invulnerability; disabled stabilizer cannot ground; six mixed ore deposits below deep strata, safe hosts, disabled generation.");
     }
-    private static void geology(WorldChunk chunk) {
+    private static void geology(WorldAccess.LoadedColumn chunk) {
         for(int x=2;x<=12;x++)for(int z=2;z<=12;z++) {
             for(int y=70;y<=100;y++)set(chunk,x,y,z,y==100?"Soil_Dirt":"Empty");
             set(chunk,x,69,z,"Rock_Lime");set(chunk,x,68,z,"Rock_Lime");set(chunk,x,67,z,"Rock_Stone_Brick");set(chunk,x,66,z,"Rock_Bedrock");
         }
         GenerationColumn.loaded(chunk).updateHeights();
     }
-    private static void set(WorldChunk chunk,int x,int y,int z,String id) {
+    private static void set(WorldAccess.LoadedColumn chunk,int x,int y,int z,String id) {
         int block=BlockType.getAssetMap().getIndex(id);require(block>=0,"Native terrain asset "+id+" loaded");
         WorldAccess.section(chunk,y).set(x,y,z,block,0,0);
     }

@@ -37,7 +37,7 @@ public final class NativeTerrainHostVerification {
         require(id(chunk,24,129,24).equals("Rock_Sandstone_Brick")&&id(chunk,24,128,24).equals("Rock_Bedrock")&&id(chunk,24,127,24).equals("Ore_Iron_Stone"),"Shaped rock, bedrock and existing ore survive terrain pass");
         // Existing chunk pre-load must return before reading holders or changing natural-looking builds.
         set(chunk,24,140,24,"Soil_Sand");var service=new AnomalyService(Files.createTempDirectory("sm-existing-terrain-"));service.rarity=1;
-        new com.hexvane.strangematter.worldgen.GenerationCoordinator(service,null).column(new ChunkPreLoadProcessEvent(world,ChunkStore.REGISTRY.newHolder(),chunk,false,System.nanoTime()));
+        new com.hexvane.strangematter.worldgen.GenerationCoordinator(service,null).column(new ChunkPreLoadProcessEvent(world,ChunkStore.REGISTRY.newHolder(),chunk.chunk(),false,System.nanoTime()));
         require(id(chunk,24,140,24).equals("Soil_Sand"),"Existing chunks and player-placed natural blocks never receive terrain retrogen");
         // A raw chunk indexes local positions with masks. Crossing its edge would corrupt the
         // opposite edge rather than a safe adjacent holder; exercise that boundary explicitly.
@@ -49,8 +49,8 @@ public final class NativeTerrainHostVerification {
         NativeAnomalyGenerationBalanceVerification.verify(chunk);
         System.out.println("NATIVE_TERRAIN_HOST_VERIFICATION_PASSED: native desert sandstone mixed ores, six soil strata grass/dirt conversion, original ore density, shaped/bedrock/existing ore preservation, existing-chunk guard and chunk-edge clipping.");
     }
-    private static String id(WorldChunk chunk,int x,int y,int z){return WorldAccess.blockType(chunk,x,y,z).getId();}
-    private static void set(WorldChunk chunk,int x,int y,int z,String id){int value=BlockType.getAssetMap().getIndex(id);require(value>=0,"Native terrain asset exists "+id);WorldAccess.section(chunk,y).set(x,y,z,value,0,0);}
+    private static String id(WorldAccess.LoadedColumn chunk,int x,int y,int z){return WorldAccess.blockType(chunk,x,y,z).getId();}
+    private static void set(WorldAccess.LoadedColumn chunk,int x,int y,int z,String id){int value=BlockType.getAssetMap().getIndex(id);require(value>=0,"Native terrain asset exists "+id);WorldAccess.section(chunk,y).set(x,y,z,value,0,0);}
     public static final class AlwaysFirst extends Random { @Override public double nextDouble(){return 0;} @Override public int nextInt(int bound){return 0;} }
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

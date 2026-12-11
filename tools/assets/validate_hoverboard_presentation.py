@@ -14,8 +14,8 @@ def read(path):return json.loads(path.read_text(encoding='utf8'))
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--preview',action='store_true');args=parser.parse_args()
     source=read(mount.SOURCE);variant=read(mount.TARGET);report=read(ROOT/'tools/assets/hoverboard-mount-model.json')
-    expected=mount.translated(source,report['rootShiftYModelUnits'])
-    assert variant==expected,'Mount must preserve every original model/UV field apart from its root Y translation'
+    expected=mount.mounted(source,report['rootShiftYModelUnits'])
+    assert variant==expected,'Mount must preserve every original model/UV field apart from its root Y translation and seat node'
     # The historical hashes describe the original height repair. Later lossless
     # atlas relocation is valid when both current models still match exactly here.
     code=(ROOT/'src/main/java/com/hexvane/strangematter/equipment/MobilityTools.java').read_text()

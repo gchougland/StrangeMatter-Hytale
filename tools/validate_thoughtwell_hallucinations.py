@@ -46,9 +46,9 @@ def validate(audit_art=False):
     # catch accidental replacement with manual client IDs or real NPC spawning.
     assert 'takeNextNetworkId()' in source and 'store.addEntity(holder,AddReason.SPAWN)' in source
     assert 'NonSerialized.get()' in source and 'Intangible.INSTANCE' in source
-    assert 'Order.AFTER,EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP' in source
-    assert 'Order.BEFORE,EntityTrackerSystems.ClearPreviouslyVisible.class' in source
-    assert 'phantom.owner!=viewerRef' in source
+    # 0.8: ownership is the tracker's own visibility filter, asked per viewer for phantoms only.
+    assert 'extends EntityVisibilityFilter' in source and 'getQuery(){return phantomType;}' in source
+    assert '!phantom.owner.equals(viewerChunk.getReferenceTo(viewerIndex))' in source
     assert all(token not in source for token in ('new EntityUpdates', 'NPCPlugin', 'executeDamage', 'PersistentModel'))
     snapshot = ROOT / report['snapshot'] / 'Resources.zip'
     preserved = None

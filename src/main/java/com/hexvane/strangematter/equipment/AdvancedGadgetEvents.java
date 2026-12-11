@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 
 /** Protect write-ahead block ownership while native terrain checkpoints are in flight. */
 public final class AdvancedGadgetEvents {
@@ -22,7 +22,7 @@ public final class AdvancedGadgetEvents {
         @Override public Query<EntityStore> getQuery(){return Query.any();}
         @Override public void handle(int index,ArchetypeChunk<EntityStore> chunk,Store<EntityStore> store,CommandBuffer<EntityStore> commands,com.hypixel.hytale.server.core.modules.entity.damage.Damage damage){
             if(!(damage.getSource() instanceof com.hypixel.hytale.server.core.modules.entity.damage.Damage.EntitySource source))return;
-            var ref=source.getRef();if(ref==null||!ref.isValid()||ref.getStore()!=store||store.getComponent(ref,NPCEntity.getComponentType())==null)return;
+            var ref=source.getRef();if(ref==null||!ref.isValid()||ref.getStore()!=store||store.getComponent(ref,NPCComponent.getComponentType())==null)return;
             var controller=store.getComponent(ref,EffectControllerComponent.getComponentType());if(controller==null)return;
             int hold=EntityEffect.getAssetMap().getIndex(GraviticManipulator.EFFECT);if(hold<0)return;
             var active=controller.getActiveEffects().get(hold);

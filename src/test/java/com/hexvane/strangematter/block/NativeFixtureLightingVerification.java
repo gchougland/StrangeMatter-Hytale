@@ -120,7 +120,7 @@ public final class NativeFixtureLightingVerification {
         System.out.println("NATIVE_FIXTURE_LIGHTING_VERIFICATION_PASSED: disk RGB cache, 45 fixture/crystal state palettes, crystal-only old colored light refresh, native toggles/sounds, Off save and cache refresh, unchanged blocks/metadata/rotation/held lights, vertical and late-neighbor spill without chunk loads");
     }
 
-    private static void verifyCrystalCaches(World world, WorldChunk sourceChunk, WorldChunk neighborChunk) throws Exception {
+    private static void verifyCrystalCaches(World world, WorldAccess.LoadedColumn sourceChunk, WorldAccess.LoadedColumn neighborChunk) throws Exception {
         int y = 96, sample = ChunkUtil.indexBlock(2, y, 24);
         require(WorldAccess.block(world,2, y, 24) == 0 && WorldAccess.block(world,6, y, 24) == 0, "Crystal cache fixture space is empty");
         var crystal = BlockType.getAssetMap().getAsset("SM_Insight_Shard_Crystal");
@@ -198,7 +198,7 @@ public final class NativeFixtureLightingVerification {
         return holder == null ? null : holder.getComponent(ItemContainerBlock.getComponentType());
     }
 
-    private static void verifySwitches(World world,WorldChunk sourceChunk,int[] ids)throws Exception {
+    private static void verifySwitches(World world,WorldAccess.LoadedColumn sourceChunk,int[] ids)throws Exception {
         try(var player=NativePlayerFixture.create(world,"NativeLampSwitch",new Vector3d(16.5,Y+3,22.5))) {
             for(int i=0;i<ids.length;i++) {
                 var base=BlockType.getAssetMap().getAsset(ids[i]);
@@ -271,7 +271,7 @@ public final class NativeFixtureLightingVerification {
     private static final class NativeUse extends ChangeStateInteraction {
         private static final BuilderCodec<NativeUse> CODEC=BuilderCodec.builder(NativeUse.class,NativeUse::new,ChangeStateInteraction.CODEC).build();
         private void apply(World world,CommandBuffer<EntityStore> commands,InteractionContext context,Vector3i target) {
-            super.interactWithBlock(world,commands,InteractionType.Use,context,context.getHeldItem(),target,new CooldownHandler());
+            super.interactWithBlock(world,commands,InteractionType.Use,context,context.getHeldItem(),world.getChunkStore(),target,new CooldownHandler());
         }
     }
 
@@ -306,9 +306,8 @@ public final class NativeFixtureLightingVerification {
         return values;
     }
 
-    private static WorldChunk loaded(World world, int x, int z) {
-        var ref = world.getChunkStore().getChunkReference(ChunkUtil.indexChunk(x, z));
-        return ref == null ? null : world.getChunkStore().getStore().getComponent(ref, WorldChunk.getComponentType());
+    private static WorldAccess.LoadedColumn loaded(World world, int x, int z) {
+        return WorldAccess.column(world.getChunkStore().getStore(), world.getChunkStore().getChunkReference(ChunkUtil.indexChunk(x, z)));
     }
     private static void advanced(short before, short after, String message) { require(after == (short)(before + 1), message); }
     private static void require(boolean ok, String message) { if (!ok) throw new AssertionError(message); }

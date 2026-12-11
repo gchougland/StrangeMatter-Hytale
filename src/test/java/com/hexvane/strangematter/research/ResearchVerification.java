@@ -127,7 +127,12 @@ public final class ResearchVerification {
                 "Selecting exact clock speed also aligns the hands even when already stable");
         for(int i=0;i<20;i++){game.tick();require(p.angle==p.targetAngle,"Exact clock alignment persists on real simulation ticks");}
     }
-    private static void verifyStoppedWorldReleasesReservations() throws Exception {
+    /** Needs a running server since 0.8: a PlayerRef registers on the server's event bus. */
+    public static void verifyStoppedWorldReleasesReservations() throws Exception {
+        if (com.hypixel.hytale.server.core.Options.getOptionSet() == null) {
+            System.out.println("SKIPPED: stopped-world reservation check needs a live server (runs in the native world harness).");
+            return;
+        }
         try (var service = new ResearchService(Files.createTempDirectory("strangematter-page-stop-"))) {
             var player = new com.hypixel.hytale.server.core.universe.PlayerRef(null, UUID.randomUUID(), "UI Test", "en-US", null, null);
             var page = new ResearchMachinePage(player, service, new org.joml.Vector3i());

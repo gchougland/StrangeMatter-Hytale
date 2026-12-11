@@ -110,7 +110,7 @@ def preview(folder):
         original = json.loads(archive.read(MODEL.relative_to(ROOT).as_posix()))
     current = read(MODEL)
     texture = Image.open(PRESERVED[0])
-    native = read(renderer.NATIVE / 'Characters/Player_With_Face.blockymodel')
+    native = read(renderer.NATIVE / 'Characters/Player.blockymodel')
     body = renderer.model_faces(native, Image.open(renderer.NATIVE / 'Characters/Player_Textures/Player_Greyscale.png'))
     before = fit(original)
     before['nodes'][0]['children'][0]['orientation'] = {'x': 0, 'y': 0, 'z': 0, 'w': 1}

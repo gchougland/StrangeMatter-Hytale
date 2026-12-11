@@ -8,7 +8,6 @@ import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
-import com.hypixel.hytale.server.core.modules.entity.player.KnockbackPredictionSystems;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerInput;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSystems;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
@@ -28,8 +27,7 @@ public final class LevitationInputSystem extends EntityTickingSystem<EntityStore
     @Override public Query<EntityStore> getQuery(){return Query.and(Player.getComponentType(),PlayerInput.getComponentType(),Velocity.getComponentType());}
     @Override public boolean isParallel(int size,int tasks){return false;}
     @Override public Set<Dependency<EntityStore>> getDependencies(){return Set.of(
-            new SystemDependency<>(Order.BEFORE,PlayerSystems.ProcessPlayerInput.class),
-            new SystemDependency<>(Order.BEFORE,KnockbackPredictionSystems.CaptureKnockbackInput.class));}
+            new SystemDependency<>(Order.BEFORE,PlayerSystems.ProcessPlayerInput.class));}
     @Override public void tick(float dt,int index,ArchetypeChunk<EntityStore> chunk,Store<EntityStore> store,CommandBuffer<EntityStore> commands){
         var samples=WORLDS.computeIfAbsent(store.getExternalData().getWorld(),world->new HashMap<>());
         var ref=chunk.getReferenceTo(index);var intent=samples.get(ref);

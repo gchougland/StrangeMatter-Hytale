@@ -128,7 +128,7 @@ public final class NativeFactoryVerification {
             for(var c:cells){var type=BlockType.getAssetMap().getAsset(c.id);WorldAccess.set(chunk,c.x,c.y,c.z,c.id,type,c.rotation,c.filler,NO_UPDATE_STATE|NO_SEND_PARTICLES|NO_UPDATE_NEIGHBOR_CONNECTIONS|FORCE_CHANGED);}
         }
     }
-    private static void legacyFuel(World world,com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk chunk,MachineService machines,FactoryService factories,UUID owner){
+    private static void legacyFuel(World world,WorldAccess.LoadedColumn chunk,MachineService machines,FactoryService factories,UUID owner){
         WorldAccess.set(chunk,4,223,25,"SM_Resonant_Burner");var burner=machines.register(world,new Vector3i(4,223,25),"SM_Resonant_Burner");burner.fuelTicks=17;
         var recovered=new ItemStack("SM_Stabilized_Core",1).withMetadata("FactoryLegacy",Codec.STRING,"return");burner.recoveredFuel.add(MachineState.FuelCharge.from(recovered,1));factories.claim(world,burner,owner);var c=factories.component(world,burner);
         var fuel=new ItemStack("Ingredient_Charcoal",2).withMetadata("FactoryLegacy",Codec.STRING,"fuel");int ticks=FurnaceFuel.ticks(fuel);require(ticks>0,"Native charcoal is a real registered fuel");c.input.setItemStackForSlot((short)0,fuel,false);factories.tick20(world,List.of(burner));

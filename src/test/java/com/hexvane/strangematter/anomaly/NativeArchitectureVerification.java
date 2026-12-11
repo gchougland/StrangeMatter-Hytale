@@ -48,7 +48,7 @@ public final class NativeArchitectureVerification {
             System.out.println("NATIVE_ARCHITECTURE_VERIFICATION_PASSED: native door placement opens beside framed walls and rejects genuine swing obstructions; hatch clears surrounding floor; "+samples+" native roof/stair connection decisions match stock assets across upright and inverted orientations.");
         }finally{clear(chunk);}
     }
-    private static void verifyDoors(World world,WorldChunk chunk){
+    private static void verifyDoors(World world,WorldAccess.LoadedColumn chunk){
         for(var yaw:Rotation.NORMAL){
             clear(chunk);int rotation=RotationTuple.of(yaw,Rotation.None).index();
             // Complete wall frame, with an empty front and back swing space.
@@ -65,7 +65,7 @@ public final class NativeArchitectureVerification {
             require(DoorBlockUtils.canOpenDoor(world.getChunkStore(),ORIGIN,"OpenDoorOut"),"Hatch must open inside a surrounded floor cell at yaw "+yaw);
         }
     }
-    private static String joined(World world,WorldChunk chunk,String id,int rotation,int dx,int dz,int otherRotation,boolean wide){
+    private static String joined(World world,WorldAccess.LoadedColumn chunk,String id,int rotation,int dx,int dz,int otherRotation,boolean wide){
         clear(chunk);var base=BlockType.getAssetMap().getAsset(id);require(base!=null&&base.getConnectedBlockRuleSet()!=null,"Loaded connected asset "+id);
         put(chunk,ORIGIN,id,rotation);
         if(wide){
@@ -88,8 +88,8 @@ public final class NativeArchitectureVerification {
         throw new AssertionError("Unknown native connected result "+id+" -> "+result.blockTypeKey());
     }
     private static Vector3i offset(Rotation yaw,int x,int y,int z){var result=new Vector3i(x,y,z);yaw.rotateY(result,result);return result.add(ORIGIN);}
-    private static void place(WorldChunk chunk,String id,int rotation){var type=BlockType.getAssetMap().getAsset(id);require(type!=null,"Loaded placeable "+id);WorldAccess.set(chunk,ORIGIN.x,ORIGIN.y,ORIGIN.z,BlockType.getAssetMap().getIndex(id),type,rotation,0,0);}
-    private static void put(WorldChunk chunk,Vector3i position,String id,int rotation){int value=BlockType.getAssetMap().getIndex(id);require(value>=0,"Loaded block "+id);WorldAccess.section(chunk,position.y).set(position.x,position.y,position.z,value,rotation,0);}
-    private static void clear(WorldChunk chunk){for(int x=11;x<=21;x++)for(int z=11;z<=21;z++)for(int y=278;y<=283;y++)WorldAccess.section(chunk,y).set(x,y,z,0,0,0);}
+    private static void place(WorldAccess.LoadedColumn chunk,String id,int rotation){var type=BlockType.getAssetMap().getAsset(id);require(type!=null,"Loaded placeable "+id);WorldAccess.set(chunk,ORIGIN.x,ORIGIN.y,ORIGIN.z,BlockType.getAssetMap().getIndex(id),type,rotation,0,0);}
+    private static void put(WorldAccess.LoadedColumn chunk,Vector3i position,String id,int rotation){int value=BlockType.getAssetMap().getIndex(id);require(value>=0,"Loaded block "+id);WorldAccess.section(chunk,position.y).set(position.x,position.y,position.z,value,rotation,0);}
+    private static void clear(WorldAccess.LoadedColumn chunk){for(int x=11;x<=21;x++)for(int z=11;z<=21;z++)for(int y=278;y<=283;y++)WorldAccess.section(chunk,y).set(x,y,z,0,0,0);}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }
